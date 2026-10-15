@@ -27,13 +27,15 @@ describe("GET /health", () => {
 
     const response = await brokenApp.inject({ method: "GET", url: "/health" });
 
-    expect(response.statusCode).toBe(503);
-    expect(response.json()).toEqual({
-      status: "error",
-      message: "database unreachable",
-    });
-
-    await brokenApp.close();
-    await deadSql.end();
+    try {
+      expect(response.statusCode).toBe(503);
+      expect(response.json()).toEqual({
+        status: "error",
+        message: "database unreachable",
+      });
+    } finally {
+      await brokenApp.close();
+      await deadSql.end();
+    }
   });
 });

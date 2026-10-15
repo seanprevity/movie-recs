@@ -6,6 +6,10 @@ import {
   type ZodTypeProvider,
 } from "fastify-type-provider-zod";
 import z from "zod";
+import { createMoviesService } from "./modules/movies/movies.service.js";
+import { createMoviesRepository } from "./modules/movies/movies.repository.js";
+import { moviesRoutes } from "./modules/movies/movies.routes.js";
+import { createCreditsRepository } from "./modules/credits/credits.repository.js";
 
 type AppOptions = {
   sql: Sql;
@@ -42,7 +46,11 @@ export function buildApp({ sql, logger = false }: AppOptions) {
     },
   );
 
-  // app.register(moviesRoutes, { prefix: "/movies", ... })
+  const moviesService = createMoviesService(
+    createMoviesRepository(sql),
+    createCreditsRepository(sql),
+  );
+  app.register(moviesRoutes, { prefix: "/movies", service: moviesService });
 
   return app;
 }

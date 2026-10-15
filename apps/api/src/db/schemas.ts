@@ -3,7 +3,7 @@ import { z } from "zod";
  * Left out on purpose: embedding (384 numbers, only used offline), embedding_source_hash,
  * last_synced_at, keywords_synced_at, created_at, updated_at (ingest bookkeeping) and
  * is_hidden (filter hidden films out in SQL instead).
-*/
+ */
 
 export const movieSchema = z.object({
   id: z.number().int(),
@@ -80,7 +80,7 @@ export const LanguageSchema = z.object({
 
 export type LanguageRow = z.infer<typeof LanguageSchema>;
 
-export const creditsSchema = z.object({
+export const creditSchema = z.object({
   movieId: z.number().int(),
   personId: z.number().int(),
   role: z.string(),
@@ -89,7 +89,7 @@ export const creditsSchema = z.object({
   source: z.enum(["imdb", "tmdb"]),
 });
 
-export type CreditRow = z.infer<typeof creditsSchema>;
+export type CreditRow = z.infer<typeof creditSchema>;
 
 export const countrySchema = z.object({
   iso31661: z.string(),
