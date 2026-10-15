@@ -12,6 +12,9 @@ out/
 next-env.d.ts
 .vercel/
 
+# Private keys and certificates
+*.pem
+
 # env
 .env
 .env.*
@@ -28,10 +31,8 @@ data/
 reports/
 *.zip
 
-# Supabase CLI local state
+# Supabase
 supabase/
-supabase/.temp/
-supabase/.branches/
 
 # Logs
 *.log
