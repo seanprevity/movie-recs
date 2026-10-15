@@ -1,5 +1,7 @@
 import type { Sql } from "postgres";
 import { movieSchema, type MovieRow } from "../../db/schemas.js";
+import { movieSummarySchema, type MovieSummary } from "./movies.schemas.js";
+import { z } from "zod";
 
 export function createMoviesRepository(sql: Sql) {
   const cols = sql`
@@ -12,11 +14,68 @@ export function createMoviesRepository(sql: Sql) {
     source
   `;
 
+  const summaryCols = sql`
+    movies.id, movies.title, movies.release_year, movies.poster_path,
+    movies.genres, movies.imdb_rating, movies.weighted_rating, movies.is_underrated
+  `;
+
   return {
     async findById(id: number): Promise<MovieRow | null> {
-      const [row] =
-        await sql`SELECT ${cols} FROM movies WHERE id = ${id} AND NOT is_hidden`;
+      const [row] = await sql`
+                  SELECT ${cols} 
+                  FROM movies 
+                  WHERE id = ${id} AND NOT is_hidden`;
       return row ? movieSchema.parse(row) : null;
+    },
+
+    async findCollection(
+      collectionId: number,
+      movieId: number,
+    ): Promise<MovieSummary[]> {
+      const rows = await sql`
+                  SELECT ${summaryCols} 
+                    FROM movies 
+                   WHERE movies.id <> ${movieId} 
+                     AND movies.collection_id = ${collectionId}
+                     AND NOT is_hidden
+                   ORDER BY movies.release_year`;
+
+      return z.array(movieSummarySchema).parse(rows);
+    },
+
+    async findByDirectors(id: number): Promise<MovieSummary[]> {
+      const rows = await sql`
+                  SELECT ${summaryCols} 
+                    FROM movies 
+                   WHERE movies.id <> ${id} 
+                     AND NOT movies.is_hidden
+                     AND movies.id IN (
+                         SELECT directed.movie_id
+                           FROM credits AS directed
+                          WHERE directed.role = 'Director'
+                            AND directed.person_id IN (
+                                SELECT this_film.person_id
+                                  FROM credits AS this_film
+                                 WHERE this_film.movie_id = ${id} 
+                                   AND this_film.role = 'Director'
+                           )
+                 )
+                 ORDER BY movies.weighted_rating DESC NULLS LAST
+                 LIMIT 20`;
+
+      return z.array(movieSummarySchema).parse(rows);
+    },
+
+    async findSimilar(id: number): Promise<MovieSummary[]> {
+      const rows = await sql`
+               SELECT ${summaryCols}
+                 FROM movie_similarities
+                 JOIN movies on movies.id = movie_similarities.similar_movie_id
+                WHERE movie_similarities.movie_id = ${id}
+                  AND movie_similarities.signal = 'similar'
+                  AND NOT movies.is_hidden
+                ORDER BY movie_similarities.score DESC`;
+      return z.array(movieSummarySchema).parse(rows);
     },
   };
 }

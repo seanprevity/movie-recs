@@ -2,16 +2,16 @@ import { afterAll, describe, expect, it } from "vitest";
 import { buildApp } from "../../app.js";
 import { sql } from "../../db/client.js";
 import postgres from "postgres";
-import { movieDetailSchema } from "./movies.schemas.js";
+import { movieDetailSchema, recommendationsSchema } from "./movies.schemas.js";
+
+const app = buildApp({ sql });
+
+afterAll(async () => {
+  await app.close();
+  await sql.end();
+});
 
 describe("GET /movies/:id", () => {
-  const app = buildApp({ sql });
-
-  afterAll(async () => {
-    await app.close();
-    await sql.end();
-  });
-
   it("returns 200 and the film + cast when it exists", async () => {
     const response = await app.inject({
       method: "GET",
@@ -19,8 +19,7 @@ describe("GET /movies/:id", () => {
     });
 
     expect(response.statusCode).toBe(200);
-    const body = response.json();
-    expect(() => movieDetailSchema.parse(body)).not.toThrow();
+    const body = movieDetailSchema.parse(response.json());
     expect(body).toMatchObject({ id: 949, title: "Heat" });
     expect(body.credits[0]).toMatchObject({ role: "Cast" });
     expect(body.credits).toContainEqual(
@@ -57,12 +56,81 @@ describe("GET /movies/:id", () => {
       connect_timeout: 1,
     });
     const brokenApp = buildApp({ sql: deadSql });
-    const response = await brokenApp.inject({
-      method: "GET",
-      url: "/movies/949",
-    });
 
     try {
+      const response = await brokenApp.inject({
+        method: "GET",
+        url: "/movies/949",
+      });
+      expect(response.statusCode).toBe(500);
+    } finally {
+      await brokenApp.close();
+      await deadSql.end();
+    }
+  });
+});
+
+describe("GET /movies/:id/recommendations", () => {
+  it("returns the three tiers for The Dark Knight", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies/155/recommendations",
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = recommendationsSchema.parse(response.json());
+
+    expect(body.collection.movies.map((m) => m.title)).toContain(
+      "Batman Begins",
+    );
+    expect(body.director.map((m) => m.id)).not.toContainEqual({ id: 155 });
+    expect(body.similar.length).toBeGreaterThan(0);
+  });
+
+  it("never shows the same film in two tiers", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies/155/recommendations",
+    });
+    const body = recommendationsSchema.parse(response.json());
+
+    const ids = [...body.collection.movies, body.director, body.similar];
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("returns 404 when no film has that id", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: `/movies/999999999/recommendations`,
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ message: "Recommendations not found." });
+  });
+
+  it.each(["abc", "-1", "0", "1.5"])(
+    "returns 400 for invalid id %s",
+    async (id) => {
+      const response = await app.inject({
+        method: "GET",
+        url: `/movies/${id}/recommendations`,
+      });
+
+      expect(response.statusCode).toBe(400);
+    },
+  );
+
+  it("returns 500 when the database fails", async () => {
+    const deadSql = postgres("postgres://postgres@localhost:1/none", {
+      connect_timeout: 1,
+    });
+    const brokenApp = buildApp({ sql: deadSql });
+
+    try {
+      const response = await brokenApp.inject({
+        method: "GET",
+        url: "/movies/949/recommendations",
+      });
       expect(response.statusCode).toBe(500);
     } finally {
       await brokenApp.close();

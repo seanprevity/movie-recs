@@ -1,6 +1,10 @@
 import type { CreditsRepository } from "../credits/credits.repository.js";
 import type { MoviesRepository } from "./movies.repository.js";
-import type { MovieDetail } from "./movies.schemas.js";
+import type {
+  MovieDetail,
+  MovieSummary,
+  Recommendations,
+} from "./movies.schemas.js";
 
 export function createMoviesService(
   movies: MoviesRepository,
@@ -12,6 +16,31 @@ export function createMoviesService(
       if (!movie) return null;
       const creditList = await credits.findByMovieId(id);
       return { ...movie, credits: creditList };
+    },
+
+    async getRecommendations(id: number): Promise<Recommendations | null> {
+      const movie = await movies.findById(id);
+      if (!movie) return null;
+
+      let collection: MovieSummary[] = [];
+      const seen = new Set<number>();
+      if (movie.collectionId !== null) {
+        collection = await movies.findCollection(movie.collectionId, id);
+        collection.forEach((m) => seen.add(m.id));
+      }
+
+      const byDirector = await movies.findByDirectors(id);
+      const director = byDirector.filter((m) => !seen.has(m.id));
+      director.forEach((m) => seen.add(m.id));
+
+      const bySimilar = await movies.findSimilar(id);
+      const similar = bySimilar.filter((m) => !seen.has(m.id));
+
+      return {
+        collection: { name: movie.collectionName, movies: collection },
+        director,
+        similar,
+      };
     },
   };
 }

@@ -4,7 +4,7 @@ import { creditSchema } from "../credits/credits.schemas.js";
 
 // These are the defined shapes that the routes accept/return
 
-// GET /movies/:id - arrives as string, coerced into number, forced to be positive int
+// GET /movies/:id - id must be positive int
 export const movieParamsSchema = z.object({
   id: z.coerce.number().int().positive(),
 });
@@ -21,7 +21,29 @@ export const movieDetailSchema = movieSchema
   })
   .extend({ credits: z.array(creditSchema) });
 
+
+// GET /:id/recommendations
+export const movieSummarySchema = movieSchema.pick({
+  id: true,
+  title: true,
+  releaseYear: true,
+  posterPath: true,
+  genres: true,
+  imdbRating: true,
+});
+
+export const recommendationsSchema = z.object({
+  collection: z.object({
+    name: z.string().nullable(),
+    movies: z.array(movieSummarySchema),
+  }),
+  director: z.array(movieSummarySchema),
+  similar: z.array(movieSummarySchema),
+});
+
 export const errorSchema = z.object({ message: z.string() });
 
 export type MovieParams = z.infer<typeof movieParamsSchema>;
 export type MovieDetail = z.infer<typeof movieDetailSchema>;
+export type MovieSummary = z.infer<typeof movieSummarySchema>;
+export type Recommendations = z.infer<typeof recommendationsSchema>;
