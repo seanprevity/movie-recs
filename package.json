@@ -1,0 +1,8 @@
+{
+  "name": "movie-recs",
+  "private": true,
+  "scripts": {
+    "dev:api": "pnpm --filter api dev",
+    "test": "pnpm -r test"
+  }
+}

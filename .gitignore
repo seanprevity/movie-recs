@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+
+# Build and test
+dist/
+coverage/
+*.tsbuildinfo
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+.vercel/
+
+# env
+.env
+.env.*
+!.env.example
+
+# Python (ingest for now)
+ingest/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Ingest data and outputs. 
+data/
+reports/
+*.zip
+
+# Supabase CLI local state
+supabase/
+supabase/.temp/
+supabase/.branches/
+
+# Logs
+*.log
+
+# OS and editor files
+.DS_Store
+.idea/
