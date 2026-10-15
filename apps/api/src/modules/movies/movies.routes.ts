@@ -4,6 +4,7 @@ import {
   errorSchema,
   movieDetailSchema,
   movieParamsSchema,
+  recommendationsQuerySchema,
   recommendationsSchema,
 } from "./movies.schemas.js";
 
@@ -38,6 +39,7 @@ export const moviesRoutes: FastifyPluginAsyncZod<MoviesRoutesOptions> = async (
     {
       schema: {
         params: movieParamsSchema,
+        querystring: recommendationsQuerySchema,
         response: {
           200: recommendationsSchema,
           404: errorSchema,
@@ -45,7 +47,7 @@ export const moviesRoutes: FastifyPluginAsyncZod<MoviesRoutesOptions> = async (
       },
     },
     async (request, reply) => {
-      const recs = await service.getRecommendations(request.params.id);
+      const recs = await service.getRecommendations(request.params.id, request.query.before);
       if (!recs) {
         return reply.code(404).send({ message: "Recommendations not found." });
       }

@@ -21,8 +21,11 @@ export const movieDetailSchema = movieSchema
   })
   .extend({ credits: z.array(creditSchema) });
 
-
 // GET /:id/recommendations
+export const recommendationsQuerySchema = z.object({
+  before: z.stringbool().default(false),
+});
+
 export const movieSummarySchema = movieSchema.pick({
   id: true,
   title: true,

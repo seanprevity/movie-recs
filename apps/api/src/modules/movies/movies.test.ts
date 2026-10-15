@@ -83,8 +83,46 @@ describe("GET /movies/:id/recommendations", () => {
     expect(body.collection.movies.map((m) => m.title)).toContain(
       "Batman Begins",
     );
-    expect(body.director.map((m) => m.id)).not.toContainEqual({ id: 155 });
+    expect(body.director.map((m) => m.id)).not.toContain(155);
     expect(body.similar.length).toBeGreaterThan(0);
+  });
+
+  it("when before is false and no before entered, results equal", async () => {
+    const response1 = await app.inject({
+      method: "GET",
+      url: "/movies/155/recommendations",
+    });
+    const response2 = await app.inject({
+      method: "GET",
+      url: "/movies/155/recommendations?before=false",
+    });
+
+    expect(response1.statusCode).toBe(200);
+    expect(response2.statusCode).toBe(200);
+    const body1 = recommendationsSchema.parse(response1.json());
+    const body2 = recommendationsSchema.parse(response2.json());
+    expect(body1).toEqual(body2);
+  });
+
+  it("shows only films released earlier if before is true", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies/155/recommendations?before=true",
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = recommendationsSchema.parse(response.json());
+
+    const titles = body.collection.movies.map((m) => m.title);
+    expect(titles).toContain("Batman Begins");
+    expect(titles).not.toContain("The Dark Knight Rises");
+
+    const all = [...body.collection.movies, ...body.director, ...body.similar];
+    expect(all.length).toBeGreaterThan(0);
+    for (const m of all) {
+      expect(m.releaseYear).not.toBeNull();
+      expect(m.releaseYear!).toBeLessThan(2008);
+    }
   });
 
   it("never shows the same film in two tiers", async () => {
@@ -94,8 +132,21 @@ describe("GET /movies/:id/recommendations", () => {
     });
     const body = recommendationsSchema.parse(response.json());
 
-    const ids = [...body.collection.movies, body.director, body.similar];
+    const ids = [
+      ...body.collection.movies,
+      ...body.director,
+      ...body.similar,
+    ].map((m) => m.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("returns 400 when before is not boolean", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies/155/recommendations?before=maybe",
+    });
+
+    expect(response.statusCode).toBe(400);
   });
 
   it("returns 404 when no film has that id", async () => {
