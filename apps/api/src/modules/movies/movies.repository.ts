@@ -1,6 +1,11 @@
 import type { Sql } from "postgres";
 import { movieSchema, type MovieRow } from "../../db/schemas.js";
-import { movieSummarySchema, type MovieSummary } from "./movies.schemas.js";
+import {
+  movieSummarySchema,
+  type MovieList,
+  type MovieListQuery,
+  type MovieSummary,
+} from "./movies.schemas.js";
 import { z } from "zod";
 import { escapeLike } from "../../db/like.js";
 
@@ -17,7 +22,8 @@ export function createMoviesRepository(sql: Sql) {
 
   const summaryCols = sql`
     movies.id, movies.title, movies.release_year, movies.poster_path,
-    movies.genres, movies.imdb_rating, movies.weighted_rating, movies.is_underrated
+    movies.genres, movies.imdb_rating, movies.weighted_rating, movies.is_underrated,
+    movies.runtime_minutes
   `;
 
   return {
@@ -103,6 +109,80 @@ export function createMoviesRepository(sql: Sql) {
                             movies.imdb_votes DESC NULLS LAST
                    LIMIT ${limit}`;
       return z.array(movieSummarySchema).parse(rows);
+    },
+
+    async findByFilter(filter: MovieListQuery): Promise<MovieList> {
+      let where = sql`NOT movies.is_hidden`;
+      if (filter.genre !== undefined) {
+        where = sql`${where} AND movies.genres @> ${[filter.genre]}`;
+      }
+      if (filter.decade !== undefined) {
+        where = sql`${where} AND movies.decade = ${filter.decade}`;
+      }
+      if (filter.language !== undefined) {
+        where = sql`${where} AND movies.original_language = ${filter.language}`;
+      }
+      if (filter.underrated !== undefined) {
+        where = sql`${where} AND movies.is_underrated = ${filter.underrated}`;
+      }
+      if (filter.country !== undefined) {
+        where = sql`${where} AND EXISTS (
+                              SELECT 1 FROM movie_countries
+                              WHERE movie_countries.movie_id = movies.id
+                                 AND movie_countries.country_id = ${filter.country})`;
+      }
+      if (filter.director !== undefined) {
+        where = sql`${where} AND EXISTS (
+                              SELECT 1 FROM credits
+                              WHERE credits.movie_id = movies.id
+                                 AND credits.role = 'Director'
+                                 AND credits.person_id = ${filter.director})`;
+      }
+      if (filter.actor !== undefined) {
+        where = sql`${where} AND EXISTS (
+                              SELECT 1 FROM credits
+                              WHERE credits.movie_id = movies.id
+                                 AND credits.role = 'Cast'
+                                 AND credits.person_id = ${filter.actor})`;
+      }
+      if (filter.company !== undefined) {
+        where = sql`${where} AND movies.companies @> ${[filter.company]}`;
+      }
+      if (filter.keyword !== undefined) {
+        where = sql`${where} AND movies.keywords @> ${[filter.keyword]}`;
+      }
+      if (filter.maxRuntime !== undefined) {
+        where = sql`${where} AND movies.runtime_minutes <= ${filter.maxRuntime}`;
+      }
+      if (filter.minRuntime !== undefined) {
+        where = sql`${where} AND movies.runtime_minutes >= ${filter.minRuntime}`;
+      }
+      if (filter.subgenre !== undefined) {
+        where = sql`${where} AND movies.subgenres @> ${[filter.subgenre]}`;
+      }
+
+      const orderBy = {
+        rating: sql`movies.weighted_rating DESC NULLS LAST`,
+        popular: sql`movies.imdb_votes DESC NULLS LAST`,
+        newest: sql`movies.release_date DESC NULLS LAST`,
+        oldest: sql`movies.release_date ASC NULLS LAST`,
+      }[filter.sort];
+      const limit = filter.limit;
+      const page = filter.page;
+
+      const rows = await sql`
+                  SELECT ${summaryCols}, count(*) OVER ()::int AS total
+                    FROM movies
+                   WHERE ${where}
+                   ORDER BY ${orderBy}, movies.id
+                   LIMIT ${limit}
+                  OFFSET ${(page - 1) * limit}`;
+      return {
+        results: z.array(movieSummarySchema).parse(rows),
+        page: page,
+        limit: limit,
+        total: rows[0]?.total ?? 0,
+      };
     },
   };
 }

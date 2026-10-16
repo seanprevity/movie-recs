@@ -2,6 +2,8 @@ import type { CreditsRepository } from "../credits/credits.repository.js";
 import type { MoviesRepository } from "./movies.repository.js";
 import type {
   MovieDetail,
+  MovieList,
+  MovieListQuery,
   MovieSummary,
   Recommendations,
 } from "./movies.schemas.js";
@@ -54,7 +56,12 @@ export function createMoviesService(
     async getSearch(q: string, limit: number): Promise<MovieSummary[]> {
       const search = await movies.findSearch(q, limit);
       return search;
-    }
+    },
+
+    async getMovieList(filter: MovieListQuery): Promise<MovieList> {
+      const movieList = await movies.findByFilter(filter);
+      return movieList;
+    },
   };
 }
 

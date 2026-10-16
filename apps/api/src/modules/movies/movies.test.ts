@@ -4,8 +4,9 @@ import { sql } from "../../db/client.js";
 import postgres from "postgres";
 import {
   movieDetailSchema,
+  movieListSchema,
   recommendationsSchema,
-  searchSchema,
+  searchResultsSchema,
 } from "./movies.schemas.js";
 
 const app = buildApp({ sql });
@@ -160,7 +161,7 @@ describe("GET /movies/:id/recommendations", () => {
     });
 
     expect(response.statusCode).toBe(404);
-    expect(response.json()).toEqual({ message: "Recommendations not found." });
+    expect(response.json()).toEqual({ message: "Movie not found." });
   });
 
   it.each(["abc", "-1", "0", "1.5"])(
@@ -202,7 +203,7 @@ describe("GET /movies/search", () => {
     });
 
     expect(response.statusCode).toBe(200);
-    const body = searchSchema.parse(response.json());
+    const body = searchResultsSchema.parse(response.json());
     expect(body[0]?.title).equals("Heat");
   });
 
@@ -213,7 +214,7 @@ describe("GET /movies/search", () => {
     });
 
     expect(response.statusCode).toBe(200);
-    const body = searchSchema.parse(response.json());
+    const body = searchResultsSchema.parse(response.json());
     expect(body[0]?.title).toBe("Heat");
   });
 
@@ -224,7 +225,7 @@ describe("GET /movies/search", () => {
     });
 
     expect(response.statusCode).toBe(200);
-    const body = searchSchema.parse(response.json());
+    const body = searchResultsSchema.parse(response.json());
     const ids = body.map((m) => m.id);
     expect(ids).toContain(155);
   });
@@ -236,7 +237,7 @@ describe("GET /movies/search", () => {
     });
 
     expect(response.statusCode).toBe(200);
-    const body = searchSchema.parse(response.json());
+    const body = searchResultsSchema.parse(response.json());
     const ids = body.map((m) => m.id);
     expect(ids).contains(194);
   });
@@ -257,7 +258,7 @@ describe("GET /movies/search", () => {
     });
 
     expect(response.statusCode).toBe(200);
-    const body = searchSchema.parse(response.json());
+    const body = searchResultsSchema.parse(response.json());
     expect(body.length).toBe(3);
   });
 
@@ -268,7 +269,7 @@ describe("GET /movies/search", () => {
     });
 
     expect(response.statusCode).toBe(200);
-    const body = searchSchema.parse(response.json());
+    const body = searchResultsSchema.parse(response.json());
     expect(body.length).toBe(0);
   });
 
@@ -288,7 +289,183 @@ describe("GET /movies/search", () => {
     });
 
     expect(response.statusCode).toBe(200);
-    const body = searchSchema.parse(response.json());
+    const body = searchResultsSchema.parse(response.json());
     expect(body).toEqual([]);
+  });
+});
+
+describe("GET /movies", () => {
+  it("genre and decade combined filter check", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies?genre=Horror&decade=1980",
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = movieListSchema.parse(response.json());
+    expect(body.results.length).toBeGreaterThan(0);
+    const genres = body.results.map((m) => m.genres);
+    for (const genre of genres) {
+      expect(genre).toContain("Horror");
+    }
+    const years = body.results.map((m) => m.releaseYear);
+    for (const year of years) {
+      expect(year).toBeGreaterThanOrEqual(1980);
+      expect(year).toBeLessThanOrEqual(1989);
+    }
+  });
+
+  it("underrated filter check", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies?underrated=true",
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = movieListSchema.parse(response.json());
+    expect(body.results.length).toBeGreaterThan(0);
+    for (const m of body.results) {
+      expect(m.isUnderrated).toBe(true);
+    }
+  });
+
+  it("language filter check", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies?language=ja",
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = movieListSchema.parse(response.json());
+    const ids = body.results.map((m) => m.id);
+    expect(ids).toContain(129);
+  });
+
+  it("newest sort descending check", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies?sort=newest",
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = movieListSchema.parse(response.json());
+    const years = body.results.map((m) => m.releaseYear!);
+    for (let i = 1; i < years.length; i++) {
+      expect(years[i]).toBeLessThanOrEqual(years[i - 1]!);
+    }
+  });
+
+  it("pages don't overlap and share the same total", async () => {
+    const page1 = movieListSchema.parse(
+      (
+        await app.inject({ method: "GET", url: "/movies?limit=5&page=1" })
+      ).json(),
+    );
+    const page2 = movieListSchema.parse(
+      (
+        await app.inject({ method: "GET", url: "/movies?limit=5&page=2" })
+      ).json(),
+    );
+
+    expect(page1.results).toHaveLength(5);
+    expect(page2.results).toHaveLength(5);
+    expect(page1.total).toBe(page2.total);
+    expect(page1.total).toBeGreaterThan(10);
+
+    const ids1 = page1.results.map((m) => m.id);
+    for (const m of page2.results) {
+      expect(ids1).not.toContain(m.id);
+    }
+  });
+
+  it("returns 200 when no results match", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies?genre=NotAGenre",
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = movieListSchema.parse(response.json());
+    expect(body.results).toEqual([]);
+    expect(body.total).toBe(0);
+  });
+
+  it.each([
+    "sort=sideways",
+    "page=0",
+    "limit=500",
+    "country=France",
+    "director=abc",
+    "minRuntime=100&maxRuntime=90",
+  ])("returns 400 for %s", async (q) => {
+    const response = await app.inject({
+      method: "GET",
+      url: `/movies?${q}`,
+    });
+
+    expect(response.statusCode).toBe(400);
+  });
+
+  it("country filter check", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies?country=fr",
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = movieListSchema.parse(response.json());
+    const ids = body.results.map((m) => m.id);
+    expect(ids).toContain(194);
+  });
+
+  it("director id filter check", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies?director=9359&limit=50", // Michael Mann w/ heat check
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = movieListSchema.parse(response.json());
+    const ids = body.results.map((m) => m.id);
+    expect(ids).toContain(949);
+  });
+
+  it("actor id filter check", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies?actor=7119&genre=Crime&limit=50", // Al Pacino Crime movies
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = movieListSchema.parse(response.json());
+    const ids = body.results.map((m) => m.id);
+    expect(ids).toContain(949);
+  });
+
+  it("subgenre filter check", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies?subgenre=heist&limit=50",
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = movieListSchema.parse(response.json());
+    const ids = body.results.map((m) => m.id);
+    expect(ids).toContain(949);
+  });
+
+  it("min runtime filter check", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies?minRuntime=150",
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = movieListSchema.parse(response.json());
+    const runtimes = body.results.map((m) => m.runtimeMinutes);
+    expect(body.results.length).toBeGreaterThan(0);
+    for (const runtime of runtimes) {
+      expect(runtime).toBeGreaterThanOrEqual(150);
+    }
   });
 });

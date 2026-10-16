@@ -3,11 +3,13 @@ import type { MoviesService } from "./movies.service.js";
 import {
   errorSchema,
   movieDetailSchema,
+  movieListQuerySchema,
+  movieListSchema,
   movieParamsSchema,
   recommendationsQuerySchema,
   recommendationsSchema,
   searchQuerySchema,
-  searchSchema,
+  searchResultsSchema,
 } from "./movies.schemas.js";
 
 type MoviesRoutesOptions = { service: MoviesService };
@@ -54,7 +56,7 @@ export const moviesRoutes: FastifyPluginAsyncZod<MoviesRoutesOptions> = async (
         request.query.before,
       );
       if (!recs) {
-        return reply.code(404).send({ message: "Recommendations not found." });
+        return reply.code(404).send({ message: "Movie not found." });
       }
       return recs;
     },
@@ -66,7 +68,7 @@ export const moviesRoutes: FastifyPluginAsyncZod<MoviesRoutesOptions> = async (
       schema: {
         querystring: searchQuerySchema,
         response: {
-          200: searchSchema,
+          200: searchResultsSchema,
         },
       },
     },
@@ -76,6 +78,22 @@ export const moviesRoutes: FastifyPluginAsyncZod<MoviesRoutesOptions> = async (
         request.query.limit,
       );
       return search;
+    },
+  );
+
+  app.get(
+    "/",
+    {
+      schema: {
+        querystring: movieListQuerySchema,
+        response: {
+          200: movieListSchema,
+        },
+      },
+    },
+    async (request) => {
+      const movieList = await service.getMovieList(request.query);
+      return movieList;
     },
   );
 };
