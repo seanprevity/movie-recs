@@ -6,6 +6,8 @@ import {
   movieParamsSchema,
   recommendationsQuerySchema,
   recommendationsSchema,
+  searchQuerySchema,
+  searchSchema,
 } from "./movies.schemas.js";
 
 type MoviesRoutesOptions = { service: MoviesService };
@@ -47,11 +49,33 @@ export const moviesRoutes: FastifyPluginAsyncZod<MoviesRoutesOptions> = async (
       },
     },
     async (request, reply) => {
-      const recs = await service.getRecommendations(request.params.id, request.query.before);
+      const recs = await service.getRecommendations(
+        request.params.id,
+        request.query.before,
+      );
       if (!recs) {
         return reply.code(404).send({ message: "Recommendations not found." });
       }
       return recs;
+    },
+  );
+
+  app.get(
+    "/search",
+    {
+      schema: {
+        querystring: searchQuerySchema,
+        response: {
+          200: searchSchema,
+        },
+      },
+    },
+    async (request) => {
+      const search = await service.getSearch(
+        request.query.q,
+        request.query.limit,
+      );
+      return search;
     },
   );
 };

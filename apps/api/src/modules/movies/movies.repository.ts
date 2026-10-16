@@ -2,6 +2,7 @@ import type { Sql } from "postgres";
 import { movieSchema, type MovieRow } from "../../db/schemas.js";
 import { movieSummarySchema, type MovieSummary } from "./movies.schemas.js";
 import { z } from "zod";
+import { escapeLike } from "../../db/like.js";
 
 export function createMoviesRepository(sql: Sql) {
   const cols = sql`
@@ -85,6 +86,22 @@ export function createMoviesRepository(sql: Sql) {
                   AND NOT movies.is_hidden
                   ${beforeYear !== null ? sql`AND movies.release_year < ${beforeYear}` : sql``} 
                 ORDER BY movie_similarities.score DESC`;
+      return z.array(movieSummarySchema).parse(rows);
+    },
+
+    async findSearch(q: string, limit: number): Promise<MovieSummary[]> {
+      const escaped = escapeLike(q);
+      const pattern = `%${escaped}%`;
+      const prefix = `${escaped}%`;
+      const rows = await sql`
+                  SELECT ${summaryCols}
+                    FROM movies
+                   WHERE NOT movies.is_hidden
+                     AND (movies.title ILIKE ${pattern} OR movies.original_title ILIKE ${pattern})
+                   ORDER BY lower(movies.title) = lower(${q}) DESC,
+                            movies.title ILIKE ${prefix} DESC,
+                            movies.imdb_votes DESC NULLS LAST
+                   LIMIT ${limit}`;
       return z.array(movieSummarySchema).parse(rows);
     },
   };

@@ -2,7 +2,11 @@ import { afterAll, describe, expect, it } from "vitest";
 import { buildApp } from "../../app.js";
 import { sql } from "../../db/client.js";
 import postgres from "postgres";
-import { movieDetailSchema, recommendationsSchema } from "./movies.schemas.js";
+import {
+  movieDetailSchema,
+  recommendationsSchema,
+  searchSchema,
+} from "./movies.schemas.js";
 
 const app = buildApp({ sql });
 
@@ -187,5 +191,104 @@ describe("GET /movies/:id/recommendations", () => {
       await brokenApp.close();
       await deadSql.end();
     }
+  });
+});
+
+describe("GET /movies/search", () => {
+  it("searching exact name returns exact match first", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies/search?q=heat",
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = searchSchema.parse(response.json());
+    expect(body[0]?.title).equals("Heat");
+  });
+
+  it("case sensitivity doesn't matter", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies/search?q=HEAT",
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = searchSchema.parse(response.json());
+    expect(body[0]?.title).toBe("Heat");
+  });
+
+  it("ilike matching works", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: `/movies/search?q=${encodeURIComponent("dark knight")}`,
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = searchSchema.parse(response.json());
+    const ids = body.map((m) => m.id);
+    expect(ids).toContain(155);
+  });
+
+  it("alternate title matching works", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies/search?q=fabuleux",
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = searchSchema.parse(response.json());
+    const ids = body.map((m) => m.id);
+    expect(ids).contains(194);
+  });
+
+  it("returns 400 when query is too small", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies/search?q=a",
+    });
+
+    expect(response.statusCode).toBe(400);
+  });
+
+  it("limit query works", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies/search?q=batman&limit=3",
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = searchSchema.parse(response.json());
+    expect(body.length).toBe(3);
+  });
+
+  it("wildcards are handled correctly", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies/search?q=___", // 3 underscores to pass length check
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = searchSchema.parse(response.json());
+    expect(body.length).toBe(0);
+  });
+
+  it("returns 400 when no queries, :/id not called", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies/search",
+    });
+
+    expect(response.statusCode).toBe(400);
+  });
+
+  it("returns 200 when no matches", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies/search?q=zzqqxx",
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = searchSchema.parse(response.json());
+    expect(body).toEqual([]);
   });
 });

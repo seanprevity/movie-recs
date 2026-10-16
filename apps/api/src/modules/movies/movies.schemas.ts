@@ -44,9 +44,17 @@ export const recommendationsSchema = z.object({
   similar: z.array(movieSummarySchema),
 });
 
+export const searchQuerySchema = z.object({
+  q: z.string().trim().min(2).max(100),
+  limit: z.coerce.number().int().min(1).max(20).default(10),
+});
+
+export const searchSchema = z.array(movieSummarySchema);
+
 export const errorSchema = z.object({ message: z.string() });
 
 export type MovieParams = z.infer<typeof movieParamsSchema>;
 export type MovieDetail = z.infer<typeof movieDetailSchema>;
 export type MovieSummary = z.infer<typeof movieSummarySchema>;
 export type Recommendations = z.infer<typeof recommendationsSchema>;
+export type searchSchema = z.infer<typeof searchSchema>;

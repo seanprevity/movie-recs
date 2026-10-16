@@ -50,6 +50,11 @@ export function createMoviesService(
         similar,
       };
     },
+
+    async getSearch(q: string, limit: number): Promise<MovieSummary[]> {
+      const search = await movies.findSearch(q, limit);
+      return search;
+    }
   };
 }
 
