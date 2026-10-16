@@ -10,6 +10,9 @@ import { createMoviesService } from "./modules/movies/movies.service.js";
 import { createMoviesRepository } from "./modules/movies/movies.repository.js";
 import { moviesRoutes } from "./modules/movies/movies.routes.js";
 import { createCreditsRepository } from "./modules/credits/credits.repository.js";
+import { createFilterService } from "./modules/filters/filters.service.js";
+import { createFilterRepository } from "./modules/filters/filters.repository.js";
+import { filterRoutes } from "./modules/filters/filters.routes.js";
 
 type AppOptions = {
   sql: Sql;
@@ -51,6 +54,10 @@ export function buildApp({ sql, logger = false }: AppOptions) {
     createCreditsRepository(sql),
   );
   app.register(moviesRoutes, { prefix: "/movies", service: moviesService });
+
+  // register filterrs
+  const filtersService = createFilterService(createFilterRepository(sql));
+  app.register(filterRoutes, { prefix: "/filters", service: filtersService });
 
   return app;
 }
