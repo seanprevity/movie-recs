@@ -1,6 +1,6 @@
 import type { Sql } from "postgres";
 import { z } from "zod";
-import { creditSchema, type CreditRow } from "./credits.schemas.js";
+import { creditSchema, type CreditRow } from "@movie-recs/shared";
 
 export function createCreditsRepository(sql: Sql) {
   const cols = sql`credits.person_id, people.name, credits.role, credits.character_name, 

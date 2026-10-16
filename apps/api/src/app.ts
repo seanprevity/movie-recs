@@ -13,17 +13,21 @@ import { createCreditsRepository } from "./modules/credits/credits.repository.js
 import { createFilterService } from "./modules/filters/filters.service.js";
 import { createFilterRepository } from "./modules/filters/filters.repository.js";
 import { filterRoutes } from "./modules/filters/filters.routes.js";
+import cors from "@fastify/cors";
 
 type AppOptions = {
   sql: Sql;
   logger?: FastifyServerOptions["logger"];
+  corsOrigin?: string;
 };
 
-export function buildApp({ sql, logger = false }: AppOptions) {
+export function buildApp({ sql, logger = false, corsOrigin }: AppOptions) {
   const app = fastify({ logger }).withTypeProvider<ZodTypeProvider>();
 
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
+
+  app.register(cors, { origin: corsOrigin ?? false });
 
   // Routes
   app.get(

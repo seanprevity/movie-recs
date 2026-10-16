@@ -1,5 +1,5 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
-import { filtersSchema } from "./filters.schemas.js";
+import { filtersSchema } from "@movie-recs/shared";
 import type { FilterService } from "./filters.service.js";
 
 type FilterRouteOptions = { service: FilterService };

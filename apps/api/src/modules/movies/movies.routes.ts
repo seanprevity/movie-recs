@@ -10,7 +10,7 @@ import {
   recommendationsSchema,
   searchQuerySchema,
   searchResultsSchema,
-} from "./movies.schemas.js";
+} from "@movie-recs/shared";
 
 type MoviesRoutesOptions = { service: MoviesService };
 

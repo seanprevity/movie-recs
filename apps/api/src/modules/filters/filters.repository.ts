@@ -1,5 +1,5 @@
 import type { Sql } from "postgres";
-import { filterOptionSchema, type Filters } from "./filters.schemas.js";
+import { filterOptionSchema, type Filters } from "@movie-recs/shared";
 import { z } from "zod";
 
 export function createFilterRepository(sql: Sql) {

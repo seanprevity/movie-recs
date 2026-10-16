@@ -10,6 +10,7 @@ const app = buildApp({
       transport: { target: "pino-pretty" },
     }),
   },
+  corsOrigin: env.CORS_ORIGIN,
 });
 
 // close db when fastify stops

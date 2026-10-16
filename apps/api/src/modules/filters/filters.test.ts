@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { buildApp } from "../../app.js";
 import { sql } from "../../db/client.js";
-import { filtersSchema } from "./filters.schemas.js";
+import { filtersSchema } from "@movie-recs/shared";
 
 const app = buildApp({ sql });
 

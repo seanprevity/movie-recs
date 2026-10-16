@@ -5,7 +5,7 @@ import {
   type MovieList,
   type MovieListQuery,
   type MovieSummary,
-} from "./movies.schemas.js";
+} from "@movie-recs/shared";
 import { z } from "zod";
 import { escapeLike } from "../../db/like.js";
 

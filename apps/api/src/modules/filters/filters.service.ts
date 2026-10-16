@@ -1,5 +1,5 @@
 import type { FilterRepository } from "./filters.repository.js";
-import type { Filters } from "./filters.schemas.js";
+import type { Filters } from "@movie-recs/shared";
 
 export function createFilterService(filters: FilterRepository) {
   return {

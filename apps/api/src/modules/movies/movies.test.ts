@@ -7,7 +7,7 @@ import {
   movieListSchema,
   recommendationsSchema,
   searchResultsSchema,
-} from "./movies.schemas.js";
+} from "@movie-recs/shared";
 
 const app = buildApp({ sql });
 

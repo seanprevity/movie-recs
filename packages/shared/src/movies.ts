@@ -1,29 +1,43 @@
 import { z } from "zod";
-import { movieSchema } from "../../db/schemas.js";
-import { creditSchema } from "../credits/credits.schemas.js";
+import { creditSchema } from "./credits.js";
 
-// These are the defined shapes that the routes accept/return
-
-// GET /movies/:id - id must be positive int
-export const movieParamsSchema = z.object({
-  id: z.coerce.number().int().positive(),
+export const movieSchema = z.object({
+  id: z.number().int(),
+  imdbId: z.string().nullable(),
+  movielensId: z.number().int().nullable(),
+  title: z.string(),
+  originalTitle: z.string().nullable(),
+  originalLanguage: z.string().nullable(),
+  overview: z.string().nullable(),
+  tagline: z.string().nullable(),
+  releaseDate: z.iso.date().nullable(),
+  releaseYear: z.number().int().nullable(),
+  decade: z.number().int().nullable(),
+  runtimeMinutes: z.number().int().nullable(),
+  posterPath: z.string().nullable(),
+  backdropPath: z.string().nullable(),
+  collectionId: z.number().int().nullable(),
+  collectionName: z.string().nullable(),
+  genres: z.array(z.string()),
+  subgenres: z.array(z.string()),
+  keywords: z.array(z.string()),
+  companies: z.array(z.string()),
+  imdbRating: z.number().nullable(),
+  imdbVotes: z.number().int().nullable(),
+  imdbTitleType: z.string().nullable(),
+  voteAverage: z.number().nullable(),
+  voteCount: z.number().int(),
+  popularity: z.number().nullable(),
+  ratingSource: z.enum(["imdb", "tmdb"]),
+  weightedRating: z.number().nullable(),
+  ratingPctInCohort: z.number().nullable(),
+  votesPctInCohort: z.number().nullable(),
+  isUnderrated: z.boolean(),
+  source: z.enum(["imdb_top", "language_pick", "new_release", "manual"]),
 });
 
-// return shape for /movies/:id
-export const movieDetailSchema = movieSchema
-  .omit({
-    movielensId: true,
-    imdbTitleType: true,
-    popularity: true,
-    ratingPctInCohort: true,
-    votesPctInCohort: true,
-    source: true,
-  })
-  .extend({ credits: z.array(creditSchema) });
-
-// GET /:id/recommendations
-export const recommendationsQuerySchema = z.object({
-  before: z.stringbool().default(false),
+export const movieParamsSchema = z.object({
+  id: z.coerce.number().int().positive(),
 });
 
 export const movieSummarySchema = movieSchema.pick({
@@ -38,6 +52,21 @@ export const movieSummarySchema = movieSchema.pick({
   runtimeMinutes: true,
 });
 
+export const movieDetailSchema = movieSchema
+  .omit({
+    movielensId: true,
+    imdbTitleType: true,
+    popularity: true,
+    ratingPctInCohort: true,
+    votesPctInCohort: true,
+    source: true,
+  })
+  .extend({ credits: z.array(creditSchema) });
+
+export const recommendationsQuerySchema = z.object({
+  before: z.stringbool().default(false),
+});
+
 export const recommendationsSchema = z.object({
   collection: z.object({
     name: z.string().nullable(),
@@ -47,15 +76,6 @@ export const recommendationsSchema = z.object({
   similar: z.array(movieSummarySchema),
 });
 
-// GET /movies/search?
-export const searchQuerySchema = z.object({
-  q: z.string().trim().min(2).max(100),
-  limit: z.coerce.number().int().min(1).max(20).default(10),
-});
-
-export const searchResultsSchema = z.array(movieSummarySchema);
-
-// GET /movies? filter movie search
 export const movieListQuerySchema = z
   .object({
     genre: z.string().optional(),
@@ -92,7 +112,12 @@ export const movieListSchema = z.object({
   total: z.number().int(),
 });
 
-export const errorSchema = z.object({ message: z.string() });
+export const searchQuerySchema = z.object({
+  q: z.string().trim().min(2).max(100),
+  limit: z.coerce.number().int().min(1).max(20).default(10),
+});
+
+export const searchResultsSchema = z.array(movieSummarySchema);
 
 export type MovieParams = z.infer<typeof movieParamsSchema>;
 export type MovieDetail = z.infer<typeof movieDetailSchema>;

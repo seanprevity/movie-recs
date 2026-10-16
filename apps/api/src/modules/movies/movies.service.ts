@@ -6,7 +6,7 @@ import type {
   MovieListQuery,
   MovieSummary,
   Recommendations,
-} from "./movies.schemas.js";
+} from "@movie-recs/shared";
 
 export function createMoviesService(
   movies: MoviesRepository,

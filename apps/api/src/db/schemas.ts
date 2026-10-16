@@ -80,41 +80,9 @@ export const LanguageSchema = z.object({
 
 export type LanguageRow = z.infer<typeof LanguageSchema>;
 
-export const creditSchema = z.object({
-  movieId: z.number().int(),
-  personId: z.number().int(),
-  role: z.string(),
-  characterName: z.string().nullable(),
-  creditOrder: z.number().int().nullable(),
-  source: z.enum(["imdb", "tmdb"]),
-});
-
-export type CreditRow = z.infer<typeof creditSchema>;
-
 export const countrySchema = z.object({
   iso31661: z.string(),
   englishName: z.string(),
 });
 
 export type CountryRow = z.infer<typeof countrySchema>;
-
-// --- How to use it ---
-
-// // Example 1: Validating safe/trusted data (throws if invalid)
-// const rawData = {
-//   id: "123e4567-e89b-12d3-a456-426614174000",
-//   username: "alice_dev",
-//   email: "alice@example.com",
-//   age: 28,
-//   role: "admin",
-// };
-
-// try {
-//   // .parse() validates and returns data typed as 'User'
-//   const validatedUser: User = UserSchema.parse(rawData);
-//   console.log("Success!", validatedUser.username);
-// } catch (error) {
-//   if (error instanceof z.ZodError) {
-//     console.error("Validation failed:", error.errors);
-//   }
-// }

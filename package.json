@@ -2,8 +2,9 @@
   "name": "movie-recs",
   "private": true,
   "scripts": {
-    "dev:api": "pnpm --filter api dev",
-    "dev:web": "pnpm --filter web dev",
-    "test": "pnpm -r test"
+    "build:shared": "pnpm --filter @movie-recs/shared build",
+    "dev:api": "pnpm build:shared && pnpm --filter api dev",
+    "dev:web": "pnpm build:shared && pnpm --filter web dev",
+    "test": "pnpm build:shared && pnpm -r test"
   }
 }
