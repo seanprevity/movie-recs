@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { MovieCard } from "@/components/movie-card";
 import { getFilters, listMovies } from "@/lib/api";
+import TermFilter from "./term-filter";
 
 const SORTS = [
   { value: "rating", label: "Highest rated" },
@@ -23,6 +24,9 @@ const Browse = () => {
   const sort = searchParams.get("sort") ?? undefined;
   const page = searchParams.get("page") ?? undefined;
   const underrated = searchParams.get("underrated") ?? undefined;
+  const keyword = searchParams.get("keyword") ?? undefined;
+  const company = searchParams.get("company") ?? undefined;
+  const subgenre = searchParams.get("subgenre") ?? undefined;
   const filters = {
     genre,
     decade: decade ? Number(decade) : undefined,
@@ -31,6 +35,9 @@ const Browse = () => {
     sort: sort ? (sort as MovieListQuery["sort"]) : undefined,
     underrated: underrated ? true : undefined,
     page: page ? Number(page) : undefined,
+    keyword,
+    company,
+    subgenre,
   };
 
   const { data: filterList } = useQuery({
@@ -66,7 +73,14 @@ const Browse = () => {
   };
 
   const hasFilters = Boolean(
-    genre || decade || language || country || underrated,
+    genre ||
+    decade ||
+    language ||
+    country ||
+    underrated ||
+    keyword ||
+    company ||
+    subgenre,
   );
   const currentPage = movieList?.page ?? 1;
   const lastPage = movieList
@@ -119,6 +133,24 @@ const Browse = () => {
           value={country}
           options={filterList?.countries}
           onChange={(v) => setFilter("country", v)}
+        />
+        <TermFilter
+          kind="subgenre"
+          label="Style"
+          value={subgenre}
+          onChange={(v) => setFilter("subgenre", v)}
+        />
+        <TermFilter
+          kind="keyword"
+          label="Keyword"
+          value={keyword}
+          onChange={(v) => setFilter("keyword", v)}
+        />
+        <TermFilter
+          kind="company"
+          label="Studio"
+          value={company}
+          onChange={(v) => setFilter("company", v)}
         />
 
         <label className="col-span-2 flex h-10 cursor-pointer items-center gap-3 text-sm text-dim select-none">

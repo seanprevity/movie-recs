@@ -3,8 +3,12 @@ import {
   movieDetailSchema,
   type MovieListQuery,
   movieListSchema,
+  personDetailSchema,
+  personSearchResultsSchema,
   recommendationsSchema,
   searchResultsSchema,
+  TermKind,
+  termSearchResultsSchema,
 } from "@movie-recs/shared";
 import type { z } from "zod";
 
@@ -70,4 +74,22 @@ export function listMovies(filters: Partial<MovieListQuery>) {
 // returns list of filters and their choosable values
 export function getFilters() {
   return apiGet(`/filters`, filtersSchema);
+}
+
+export function getPerson(id: number) {
+  return apiGet(`/people/${id}`, personDetailSchema);
+}
+
+export function searchPeople(q: string, limit = 5) {
+  return apiGet(
+    `/people/search?q=${encodeURIComponent(q)}&limit=${limit}`,
+    personSearchResultsSchema,
+  );
+}
+
+export function searchTerms(kind: TermKind, q: string) {
+  return apiGet(
+    `/terms/search?kind=${kind}&q=${encodeURIComponent(q)}`,
+    termSearchResultsSchema,
+  );
 }

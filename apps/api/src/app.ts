@@ -14,6 +14,12 @@ import { createFilterService } from "./modules/filters/filters.service.js";
 import { createFilterRepository } from "./modules/filters/filters.repository.js";
 import { filterRoutes } from "./modules/filters/filters.routes.js";
 import cors from "@fastify/cors";
+import { createPeopleService } from "./modules/people/people.service.js";
+import { createPeopleRepository } from "./modules/people/people.repository.js";
+import { peopleRoutes } from "./modules/people/people.routes.js";
+import { createTermsService } from "./modules/terms/terms.service.js";
+import { createTermsRepository } from "./modules/terms/terms.repository.js";
+import { termsRoutes } from "./modules/terms/terms.routes.js";
 
 type AppOptions = {
   sql: Sql;
@@ -59,9 +65,14 @@ export function buildApp({ sql, logger = false, corsOrigin }: AppOptions) {
   );
   app.register(moviesRoutes, { prefix: "/movies", service: moviesService });
 
-  // register filterrs
   const filtersService = createFilterService(createFilterRepository(sql));
   app.register(filterRoutes, { prefix: "/filters", service: filtersService });
+
+  const peopleService = createPeopleService(createPeopleRepository(sql));
+  app.register(peopleRoutes, { prefix: "/people", service: peopleService });
+
+  const termsService = createTermsService(createTermsRepository(sql));
+  app.register(termsRoutes, { prefix: "/terms", service: termsService });
 
   return app;
 }

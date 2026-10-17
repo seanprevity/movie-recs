@@ -7,6 +7,7 @@ const IMAGE_BASE =
 
 export type ImageSize =
   | "w185"
+  | "h632"
   | "w342"
   | "w500"
   | "w780"

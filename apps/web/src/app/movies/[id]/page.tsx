@@ -5,6 +5,8 @@ import { Suspense } from "react";
 import { ApiError, getMovie } from "@/lib/api";
 import { tmdbImage } from "@/lib/tmdb";
 import Recommendations from "./recommendations";
+import Link from "next/link";
+import { initials } from "@/lib/names";
 
 async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
   // read the id, load the film, split the credits
@@ -60,12 +62,26 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
               )}
 
               <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-dim">
-                {movie.releaseYear && <span>{movie.releaseYear}</span>}
+                {movie.releaseYear && (
+                  <span>
+                    {movie.decade ? (
+                      <BrowseLink
+                        param="decade"
+                        value={String(movie.decade)}
+                        label={String(movie.releaseYear)}
+                      />
+                    ) : (
+                      movie.releaseYear
+                    )}
+                  </span>
+                )}
                 {movie.runtimeMinutes && (
                   <span>{formatRuntime(movie.runtimeMinutes)}</span>
                 )}
                 {movie.genres.length > 0 && (
-                  <span>{movie.genres.join(", ")}</span>
+                  <span>
+                    <BrowseLinks param="genre" values={movie.genres} />
+                  </span>
                 )}
               </p>
 
@@ -105,6 +121,23 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
             ) : (
               <p className="mt-4 text-dim">No synopsis available.</p>
             )}
+            {movie.keywords.length > 0 && (
+              <ul
+                aria-label="Keywords"
+                className="mt-8 flex max-w-[65ch] flex-wrap gap-2"
+              >
+                {movie.keywords.slice(0, 12).map((keyword) => (
+                  <li key={keyword}>
+                    <Link
+                      href={`/movies?keyword=${encodeURIComponent(keyword)}`}
+                      className="inline-block rounded-full border border-line px-3 py-1 text-xs text-dim hover:border-tungsten hover:text-tungsten"
+                    >
+                      {keyword}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
           <dl className="grid content-start gap-5 text-sm">
@@ -114,41 +147,47 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
               <div>
                 <dt className="text-dim">Also described as</dt>
                 <dd className="mt-1 text-screen">
-                  {movie.subgenres.join(", ")}
+                  <BrowseLinks param="subgenre" values={movie.subgenres} />
                 </dd>
               </div>
             )}
-            {movie.collectionName && (
+            {movie.companies.length > 0 && (
               <div>
-                <dt className="text-dim">Part of</dt>
-                <dd className="mt-1 text-screen">{movie.collectionName}</dd>
+                <dt className="text-dim">
+                  {movie.companies.length === 1 ? "Studio" : "Studios"}
+                </dt>
+                <dd className="mt-1 text-screen">
+                  <BrowseLinks
+                    param="company"
+                    values={movie.companies.slice(0, 3)}
+                  />
+                </dd>
               </div>
             )}
           </dl>
         </div>
 
-        {/* Cast, set like a film's closing credits: character on the left, actor on the right */}
+        {/* Cast: photo, actor and character for each of the top-billed actors */}
         {cast.length > 0 && (
           <section
             aria-labelledby="cast-heading"
             className="border-y border-line bg-panel/40 py-14"
           >
-            <h2
-              id="cast-heading"
-              className="text-center font-display text-3xl font-extrabold"
-            >
-              Cast
-            </h2>
-            <dl className="mx-auto mt-8 grid max-w-2xl grid-cols-2 gap-x-8 gap-y-3 px-4">
-              {cast.map((person) => (
-                <div key={person.personId} className="contents">
-                  <dt className="text-right text-dim">
-                    {person.characterName ?? ""}
-                  </dt>
-                  <dd className="text-screen">{person.name}</dd>
-                </div>
-              ))}
-            </dl>
+            <div className="mx-auto max-w-6xl px-4 sm:px-6">
+              <h2
+                id="cast-heading"
+                className="font-display text-3xl font-extrabold"
+              >
+                Cast
+              </h2>
+              <ul className="mt-8 grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-4 sm:gap-y-8 lg:grid-cols-6">
+                {cast.map((person) => (
+                  <li key={person.personId}>
+                    <CastMember person={person} />
+                  </li>
+                ))}
+              </ul>
+            </div>
           </section>
         )}
 
@@ -165,6 +204,82 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
   }
 }
 
+/** One actor: photo (or initials), name, and the character they played. Links to their page. */
+function CastMember({ person }: { person: CreditRow }) {
+  const photo = tmdbImage(person.profilePath, "h632");
+  return (
+    <Link
+      href={`/people/${person.personId}`}
+      className="group block rounded-md"
+    >
+      <div className="relative aspect-2/3 overflow-hidden rounded-md bg-panel ring-1 ring-line">
+        {photo ? (
+          <Image
+            src={photo}
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 160px, (min-width: 640px) 25vw, 33vw"
+            className="object-cover transition-opacity group-hover:opacity-80"
+          />
+        ) : (
+          <span className="absolute inset-0 grid place-items-center font-display text-4xl font-extrabold text-dim">
+            {initials(person.name)}
+          </span>
+        )}
+      </div>
+      <p className="mt-2 text-sm leading-snug text-screen group-hover:text-tungsten group-hover:underline">
+        {person.name}
+      </p>
+      {person.characterName && (
+        <p className="line-clamp-2 text-xs text-dim italic">
+          as {person.characterName}
+        </p>
+      )}
+    </Link>
+  );
+}
+
+/** A link that opens browse with one filter set, styled to sit inside running text. */
+function BrowseLink({
+  param,
+  value,
+  label,
+}: {
+  param: string;
+  value: string;
+  label?: string;
+}) {
+  return (
+    <Link
+      href={`/movies?${param}=${encodeURIComponent(value)}`}
+      className="underline decoration-line underline-offset-2 hover:text-tungsten hover:decoration-tungsten"
+    >
+      {label ?? value}
+    </Link>
+  );
+}
+
+/** Several BrowseLinks separated by commas: "Action, Crime, Drama". */
+function BrowseLinks({ param, values }: { param: string; values: string[] }) {
+  return values.map((value, i) => (
+    <span key={value}>
+      {i > 0 && ", "}
+      <BrowseLink param={param} value={value} />
+    </span>
+  ));
+}
+
+function PersonLink({ id, name }: { id: number; name: string }) {
+  return (
+    <Link
+      href={`/people/${id}`}
+      className="underline-offset-2 hover:text-tungsten hover:underline"
+    >
+      {name}
+    </Link>
+  );
+}
+
 /** One labelled list of people in the facts column; hidden when there's nobody to show. */
 function Fact({ label, people }: { label: string; people: CreditRow[] }) {
   if (people.length === 0) return null;
@@ -172,7 +287,12 @@ function Fact({ label, people }: { label: string; people: CreditRow[] }) {
     <div>
       <dt className="text-dim">{label}</dt>
       <dd className="mt-1 text-screen">
-        {people.map((p) => p.name).join(", ")}
+        {people.map((p, i) => (
+          <span key={p.personId}>
+            {i > 0 && ", "}
+            <PersonLink id={p.personId} name={p.name} />
+          </span>
+        ))}
       </dd>
     </div>
   );
