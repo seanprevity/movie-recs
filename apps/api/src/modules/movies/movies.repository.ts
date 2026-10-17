@@ -177,11 +177,19 @@ export function createMoviesRepository(sql: Sql) {
                    ORDER BY ${orderBy}, movies.id
                    LIMIT ${limit}
                   OFFSET ${(page - 1) * limit}`;
+
+      let total: number | undefined = rows[0]?.total;
+      if (total === undefined) {
+        // Past the last page there are no rows to read the total from, so count separately
+        const [row] = await sql<{ count: number }[]>`
+                            SELECT count(*)::int AS count FROM movies WHERE ${where}`;
+        total = row?.count ?? 0;
+      }
       return {
         results: z.array(movieSummarySchema).parse(rows),
-        page: page,
-        limit: limit,
-        total: rows[0]?.total ?? 0,
+        page,
+        limit,
+        total,
       };
     },
   };

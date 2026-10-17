@@ -94,9 +94,22 @@ const Browse = () => {
           <h1 className="font-display text-5xl font-extrabold sm:text-6xl">
             Browse films
           </h1>
-          <p className="mt-1 h-6 text-dim">
+          <p className="mt-1 flex h-6 items-baseline gap-4 text-dim">
             {movieList &&
               `${movieList.total.toLocaleString("en-US")} ${movieList.total === 1 ? "film" : "films"}`}
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={() =>
+                  router.push(sort ? `/movies?sort=${sort}` : "/movies", {
+                    scroll: false,
+                  })
+                }
+                className="text-sm underline underline-offset-2 hover:text-screen"
+              >
+                Clear filters
+              </button>
+            )}
           </p>
         </div>
         <Select
@@ -109,7 +122,7 @@ const Browse = () => {
       </div>
 
       {/* Filter bar: two columns on phones, one row on wider screens */}
-      <div className="mt-6 grid grid-cols-2 items-end gap-x-4 gap-y-5 border-y border-line py-5 sm:flex sm:flex-wrap">
+      <div className="mt-6 grid grid-cols-2 items-end gap-x-4 gap-y-5 border-y border-line py-5 md:grid-cols-4">
         <Select
           label="Genre"
           value={genre}
@@ -153,7 +166,7 @@ const Browse = () => {
           onChange={(v) => setFilter("company", v)}
         />
 
-        <label className="col-span-2 flex h-10 cursor-pointer items-center gap-3 text-sm text-dim select-none">
+        <label className="flex h-10 cursor-pointer items-center gap-3 text-sm text-dim select-none">
           <input
             type="checkbox"
             checked={Boolean(underrated)}
@@ -168,20 +181,6 @@ const Browse = () => {
           />
           <span className="peer-checked:text-screen">Underrated only</span>
         </label>
-
-        {hasFilters && (
-          <button
-            type="button"
-            onClick={() =>
-              router.push(sort ? `/movies?sort=${sort}` : "/movies", {
-                scroll: false,
-              })
-            }
-            className="col-span-2 h-10 justify-self-start text-sm text-dim underline underline-offset-2 hover:text-screen sm:ml-auto"
-          >
-            Clear filters
-          </button>
-        )}
       </div>
 
       {/* Results */}
@@ -264,7 +263,7 @@ function Select({
         <select
           value={value ?? (noAny ? options?.[0]?.value : "")}
           onChange={(e) => onChange(e.target.value)}
-          className={`h-10 w-full min-w-0 appearance-none sm:w-auto sm:min-w-36 rounded-md border bg-panel pr-9 pl-3 text-sm text-screen hover:border-dim focus:border-tungsten focus:outline-none ${value ? "border-tungsten/60" : "border-line"}`}
+          className={`h-10 w-full min-w-0 appearance-none rounded-md border bg-panel pr-9 pl-3 text-sm text-screen hover:border-dim focus:border-tungsten focus:outline-none ${value ? "border-tungsten/60" : "border-line"}`}
         >
           {!noAny && <option value="">Any</option>}
           {options?.map((o) => (

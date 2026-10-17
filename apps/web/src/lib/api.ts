@@ -10,6 +10,7 @@ import {
   TermKind,
   termSearchResultsSchema,
 } from "@movie-recs/shared";
+import { cache } from "react";
 import type { z } from "zod";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -37,11 +38,6 @@ export async function apiGet<S extends z.ZodType>(
     );
   }
   return schema.parse(await response.json());
-}
-
-// gets movie details by its id
-export function getMovie(id: number) {
-  return apiGet(`/movies/${id}`, movieDetailSchema);
 }
 
 // returns recommendations for a movie given its id
@@ -76,20 +72,23 @@ export function getFilters() {
   return apiGet(`/filters`, filtersSchema);
 }
 
-export function getPerson(id: number) {
-  return apiGet(`/people/${id}`, personDetailSchema);
-}
-
-export function searchPeople(q: string, limit = 5) {
-  return apiGet(
-    `/people/search?q=${encodeURIComponent(q)}&limit=${limit}`,
-    personSearchResultsSchema,
-  );
-}
-
 export function searchTerms(kind: TermKind, q: string) {
   return apiGet(
     `/terms/search?kind=${kind}&q=${encodeURIComponent(q)}`,
     termSearchResultsSchema,
+  );
+}
+
+// cache(): the page and its generateMetadata both ask for the same film; this makes it one request per render
+export const getMovie = cache((id: number) =>
+  apiGet(`/movies/${id}`, movieDetailSchema),
+);
+export const getPerson = cache((id: number) =>
+  apiGet(`/people/${id}`, personDetailSchema),
+);
+export function searchPeople(q: string, limit = 5) {
+  return apiGet(
+    `/people/search?q=${encodeURIComponent(q)}&limit=${limit}`,
+    personSearchResultsSchema,
   );
 }

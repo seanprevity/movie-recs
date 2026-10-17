@@ -6,6 +6,46 @@ import { MovieCard } from "@/components/movie-card";
 import { ApiError, getPerson } from "@/lib/api";
 import { tmdbImage } from "@/lib/tmdb";
 import { initials } from "@/lib/names";
+import { Metadata } from "next";
+
+/** Tab title and link preview: "Michael Mann · Movie Recs", with what they're credited for and their photo. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const personId = Number(id);
+  if (!Number.isInteger(personId) || personId <= 0)
+    return { title: "Person not found" };
+  try {
+    const person = await getPerson(personId);
+    const count = (role: string) =>
+      person.credits.filter((c) => c.role === role).length;
+    const parts = [
+      count("Director") > 0 && `${count("Director")} directed`,
+      count("Writer") > 0 && `${count("Writer")} written`,
+      count("Cast") > 0 && `${count("Cast")} as an actor`,
+    ].filter(Boolean);
+    const description =
+      parts.length > 0
+        ? `Films by ${person.name}: ${parts.join(", ")}.`
+        : undefined;
+    const photo = tmdbImage(person.profilePath, "h632");
+    return {
+      title: person.name,
+      description,
+      openGraph: {
+        title: person.name,
+        description,
+        type: "profile",
+        images: photo ? [photo] : undefined,
+      },
+    };
+  } catch {
+    return { title: "Person not found" };
+  }
+}
 
 async function PersonDetails({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

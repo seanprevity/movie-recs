@@ -32,10 +32,10 @@ export default function RootLayout({
       <body className="flex min-h-dvh flex-col">
         <Providers>
           <header className="absolute inset-x-0 top-0 z-20">
-            <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 py-5 sm:px-6">
+            <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:gap-6 sm:px-6">
               <Link
                 href="/"
-                className="shrink-0 font-display text-2xl font-extrabold tracking-wide whitespace-nowrap text-screen"
+                className="shrink-0 font-display text-xl font-extrabold tracking-wide whitespace-nowrap text-screen sm:text-2xl"
               >
                 Movie Recs
               </Link>

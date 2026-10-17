@@ -7,6 +7,7 @@ import { tmdbImage } from "@/lib/tmdb";
 import Recommendations from "./recommendations";
 import Link from "next/link";
 import { initials } from "@/lib/names";
+import { Metadata } from "next";
 
 async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
   // read the id, load the film, split the credits
@@ -331,6 +332,47 @@ function MovieSkeleton() {
       </div>
     </div>
   );
+}
+
+/** Tab title, search snippet and link preview: "Heat (1995) · Movie Recs" with the synopsis and poster. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const movieId = Number(id);
+  if (!Number.isInteger(movieId) || movieId <= 0)
+    return { title: "Film not found" };
+  try {
+    const movie = await getMovie(movieId);
+    const title = movie.releaseYear
+      ? `${movie.title} (${movie.releaseYear})`
+      : movie.title;
+    const description = movie.overview
+      ? shorten(movie.overview, 160)
+      : undefined;
+    const poster = tmdbImage(movie.posterPath, "w500");
+    return {
+      title,
+      description,
+      openGraph: {
+        title,
+        description,
+        type: "video.movie",
+        images: poster ? [poster] : undefined,
+      },
+    };
+  } catch {
+    return { title: "Film not found" };
+  }
+}
+
+/** Cut text to at most `max` characters at a word boundary, adding an ellipsis when it was cut. */
+function shorten(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[,;:.]$/, "")}…`;
 }
 
 export default function MoviePage({
