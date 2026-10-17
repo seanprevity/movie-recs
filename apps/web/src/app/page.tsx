@@ -1,69 +1,107 @@
-import Image from "next/image";
+import Link from "next/link";
+import { Suspense } from "react";
+import { MovieRow } from "@/components/movie-row";
+import { getFilters, listMovies } from "@/lib/api";
+
+async function HomeRows() {
+  const [topRated, underrated, popular, filters] = await Promise.all([
+    listMovies({ sort: "rating", limit: 12 }),
+    listMovies({ underrated: true, sort: "rating", limit: 12 }),
+    listMovies({ sort: "popular", limit: 12 }),
+    getFilters(),
+  ]);
+
+  return (
+    <>
+      <div className="space-y-12">
+        <MovieRow
+          title="Highest rated"
+          movies={topRated.results}
+          href="/movies"
+        />
+        <MovieRow
+          title="Underrated for their era"
+          movies={underrated.results}
+          href="/movies?underrated=true"
+        />
+        <MovieRow
+          title="Popular right now"
+          movies={popular.results}
+          href="/movies?sort=popular"
+        />
+      </div>
+
+      {/* Decades, set large like a cinema marquee */}
+      <section
+        aria-labelledby="decades-heading"
+        className="mt-20 border-t border-line pt-12"
+      >
+        <h2 id="decades-heading" className="text-lg font-semibold text-screen">
+          Browse by decade
+        </h2>
+        <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 sm:gap-x-8">
+          {filters.decades.map((d) => (
+            <li key={d.value}>
+              <Link
+                href={`/movies?decade=${d.value}`}
+                className="group flex items-baseline gap-2 font-display text-4xl font-extrabold text-screen/80 transition-colors hover:text-tungsten sm:text-6xl"
+              >
+                {d.label}
+                <span className="font-sans text-sm font-normal text-dim group-hover:text-tungsten">
+                  {d.count.toLocaleString("en-US")}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+function HomeSkeleton() {
+  return (
+    <div className="animate-pulse space-y-12" aria-label="Loading films">
+      {[0, 1, 2].map((row) => (
+        <div key={row}>
+          <div className="h-5 w-40 rounded bg-panel" />
+          <div className="mt-4 flex gap-4 overflow-hidden">
+            {Array.from({ length: 7 }, (_, i) => (
+              <div
+                key={i}
+                className="aspect-2/3 w-36 shrink-0 rounded-md bg-panel sm:w-40"
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div className="mx-auto max-w-6xl px-4 pt-32 pb-20 sm:px-6 sm:pt-40">
+      <header className="mb-16 max-w-3xl">
+        <h1 className="font-display text-6xl leading-[0.9] font-extrabold text-balance sm:text-8xl">
+          What are we watching tonight?
+        </h1>
+        <p className="mt-6 max-w-[55ch] text-lg text-screen/85">
+          Filter films by genre, decade, language and country, find the ones
+          rated higher than their era usually gets, and see what to watch after
+          each one.
+        </p>
+        <Link
+          href="/movies"
+          className="mt-8 inline-block rounded-full bg-tungsten px-6 py-3 text-sm font-semibold text-ink hover:bg-tungsten/90"
+        >
+          Browse all films
+        </Link>
+      </header>
+
+      <Suspense fallback={<HomeSkeleton />}>
+        <HomeRows />
+      </Suspense>
     </div>
   );
 }
