@@ -7,7 +7,12 @@ import {
   type MovieSummary,
 } from "@movie-recs/shared";
 import { z } from "zod";
-import { escapeLike } from "../../db/like.js";
+import {
+  escapeLike,
+  CANDIDATE_THRESHOLD,
+  KEEP_SIMILARITY,
+  searchPattern,
+} from "../../db/like.js";
 
 export function createMoviesRepository(sql: Sql) {
   const cols = sql`
@@ -96,19 +101,41 @@ export function createMoviesRepository(sql: Sql) {
     },
 
     async findSearch(q: string, limit: number): Promise<MovieSummary[]> {
-      const escaped = escapeLike(q);
-      const pattern = `%${escaped}%`;
-      const prefix = `${escaped}%`;
-      const rows = await sql`
-                  SELECT ${summaryCols}
-                    FROM movies
-                   WHERE NOT movies.is_hidden
-                     AND (movies.title ILIKE ${pattern} OR movies.original_title ILIKE ${pattern})
-                   ORDER BY lower(movies.title) = lower(${q}) DESC,
-                            movies.title ILIKE ${prefix} DESC,
-                            movies.imdb_votes DESC NULLS LAST
-                   LIMIT ${limit}`;
-      return z.array(movieSummarySchema).parse(rows);
+      const { pattern, prefix, fuzzy, oneWord, maxEdits } = searchPattern(q);
+      return sql.begin(async (tx) => {
+        if (fuzzy)
+          await tx`SELECT set_config('pg_trgm.word_similarity_threshold', ${String(CANDIDATE_THRESHOLD)}, true)`;
+        const rows = await tx`
+          WITH candidates AS (
+            SELECT movies.id
+              FROM movies
+             WHERE NOT movies.is_hidden
+               AND (movies.title ILIKE ${pattern}
+                    OR movies.original_title ILIKE ${pattern}
+                    OR (${fuzzy} AND ${q} OPERATOR(extensions.<%) movies.title))
+          )
+          SELECT ${summaryCols}
+            FROM candidates
+            JOIN movies ON movies.id = candidates.id
+            -- Fewest letters changed between the search and any word of the title
+            LEFT JOIN LATERAL (
+              SELECT min(extensions.levenshtein(word, lower(${q}))) AS edits
+                FROM unnest(regexp_split_to_array(lower(movies.title), '[^[:alnum:]]+')) AS word
+               WHERE ${oneWord} AND length(word) >= 3
+            ) AS typo ON true
+           WHERE movies.title ILIKE ${pattern}
+              OR movies.original_title ILIKE ${pattern}
+              OR extensions.word_similarity(${q}, movies.title) >= ${KEEP_SIMILARITY}
+              OR typo.edits <= ${maxEdits}
+           ORDER BY lower(movies.title) = lower(${q}) DESC,
+                    movies.title ILIKE ${prefix} DESC,
+                    movies.title ILIKE ${pattern} DESC,
+                    typo.edits ASC NULLS LAST,
+                    extensions.word_similarity(${q}, movies.title) DESC,
+                    movies.imdb_votes DESC NULLS LAST
+           LIMIT ${limit}`;
+        return z.array(movieSummarySchema).parse(rows);
+      });
     },
 
     async findByFilter(filter: MovieListQuery): Promise<MovieList> {

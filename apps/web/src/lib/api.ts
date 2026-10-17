@@ -72,9 +72,9 @@ export function getFilters() {
   return apiGet(`/filters`, filtersSchema);
 }
 
-export function searchTerms(kind: TermKind, q: string) {
+export function searchTerms(kind: TermKind, q: string, limit = 8) {
   return apiGet(
-    `/terms/search?kind=${kind}&q=${encodeURIComponent(q)}`,
+    `/terms/search?kind=${kind}&q=${encodeURIComponent(q)}&limit=${limit}`,
     termSearchResultsSchema,
   );
 }

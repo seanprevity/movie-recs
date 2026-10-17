@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MovieRow } from "@/components/movie-row";
 import { getRecommendations } from "@/lib/api";
 
@@ -16,7 +16,15 @@ const Recommendations = ({
   releaseYear,
   directorNames,
 }: RecommendationsProps) => {
-  const [before, setBefore] = useState(false);
+  // Kept in the URL (?before=true) so the switch is still on after going to a film and coming back
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const before = searchParams.get("before") === "true";
+  const setBefore = (on: boolean) =>
+    router.replace(on ? `${pathname}?before=true` : pathname, {
+      scroll: false,
+    });
   const { data, isPending, isError, isPlaceholderData } = useQuery({
     queryKey: ["recommendations", movieId, before],
     queryFn: () => getRecommendations(movieId, before),

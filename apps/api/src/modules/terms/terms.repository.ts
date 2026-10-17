@@ -14,17 +14,17 @@ export function createTermsRepository(sql: Sql) {
       limit: number,
     ): Promise<TermSearchResults> {
       const escaped = escapeLike(q);
-      const pattern = `%${escaped}%`;
-      const prefix = `${escaped}%`;
+      const match = q === "" ? sql`` : sql`AND name ILIKE ${`%${escaped}%`}`;
+      const startsWith =
+        q === "" ? sql`` : sql`(name ILIKE ${`${escaped}%`}) DESC,`;
       const rows = await sql`
-                        SELECT name AS value,
-                               name AS label,
-                               film_count AS count
-                          FROM tag_counts
-                         WHERE kind = ${kind} 
-                           AND name ILIKE ${pattern}
-                         ORDER BY (name ILIKE ${prefix}) DESC, film_count DESC, name
-                         LIMIT ${limit}`;
+        SELECT name AS value,
+               name AS label,
+               film_count AS count
+          FROM tag_counts
+         WHERE kind = ${kind} ${match}
+         ORDER BY ${startsWith} film_count DESC, name
+         LIMIT ${limit}`;
       return termSearchResultsSchema.parse(rows);
     },
   };

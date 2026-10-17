@@ -3,6 +3,7 @@
 import type { MovieListQuery } from "@movie-recs/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { MovieCard } from "@/components/movie-card";
 import { getFilters, listMovies } from "@/lib/api";
 import TermFilter from "./term-filter";
@@ -67,9 +68,10 @@ const Browse = () => {
     router.push(`/movies?${params}`, { scroll: false });
   };
 
-  const goToPage = (n: number) => {
+  // From the bottom bar, jump back up to the top of the grid; the top bar is already in view
+  const goToPage = (n: number, scrollUp = false) => {
     setFilter("page", n === 1 ? "" : String(n));
-    window.scrollTo({ top: 0 });
+    if (scrollUp) window.scrollTo({ top: 0 });
   };
 
   const hasFilters = Boolean(
@@ -121,32 +123,33 @@ const Browse = () => {
         />
       </div>
 
-      {/* Filter bar: two columns on phones, one row on wider screens */}
+      {/* Filter bar: lists on the first row, type-to-search filters and the switch on the second */}
       <div className="mt-6 grid grid-cols-2 items-end gap-x-4 gap-y-5 border-y border-line py-5 md:grid-cols-4">
         <Select
           label="Genre"
           value={genre}
-          options={filterList?.genres}
+          options={alphabetical(filterList?.genres)}
           onChange={(v) => setFilter("genre", v)}
         />
         <Select
           label="Decade"
           value={decade}
-          options={filterList?.decades}
+          options={alphabetical(filterList?.decades)}
           onChange={(v) => setFilter("decade", v)}
         />
         <Select
           label="Language"
           value={language}
-          options={filterList?.languages}
+          options={alphabetical(filterList?.languages)}
           onChange={(v) => setFilter("language", v)}
         />
         <Select
           label="Country"
           value={country}
-          options={filterList?.countries}
+          options={alphabetical(filterList?.countries)}
           onChange={(v) => setFilter("country", v)}
         />
+
         <TermFilter
           kind="subgenre"
           label="Style"
@@ -204,8 +207,17 @@ const Browse = () => {
 
       {movieList && movieList.results.length > 0 && (
         <>
+          {lastPage > 1 && (
+            <Pagination
+              current={currentPage}
+              last={lastPage}
+              onGo={(n) => goToPage(n)}
+              className="mt-6"
+            />
+          )}
+
           <ul
-            className={`mt-10 grid grid-cols-2 gap-x-4 gap-y-8 transition-opacity sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 ${isPlaceholderData ? "opacity-50" : ""}`}
+            className={`mt-6 grid grid-cols-2 gap-x-4 gap-y-8 transition-opacity sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 ${isPlaceholderData ? "opacity-50" : ""}`}
           >
             {movieList.results.map((movie) => (
               <li key={movie.id}>
@@ -215,26 +227,12 @@ const Browse = () => {
           </ul>
 
           {lastPage > 1 && (
-            <nav
-              aria-label="Pages"
-              className="mt-14 flex items-center justify-between gap-4 border-t border-line pt-6"
-            >
-              <PageButton
-                disabled={currentPage <= 1}
-                onClick={() => goToPage(currentPage - 1)}
-              >
-                Previous
-              </PageButton>
-              <p className="text-sm text-dim">
-                Page {currentPage} of {lastPage}
-              </p>
-              <PageButton
-                disabled={currentPage >= lastPage}
-                onClick={() => goToPage(currentPage + 1)}
-              >
-                Next
-              </PageButton>
-            </nav>
+            <Pagination
+              current={currentPage}
+              last={lastPage}
+              onGo={(n) => goToPage(n, true)}
+              className="mt-14 border-t border-line pt-6"
+            />
           )}
         </>
       )}
@@ -242,7 +240,7 @@ const Browse = () => {
   );
 };
 
-// A labelled dropdown. "Any" (empty value) removes the filter from the URL.
+/** A labelled dropdown. "Any" (empty value) removes the filter from the URL. */
 function Select({
   label,
   value,
@@ -283,6 +281,69 @@ function Select({
         </span>
       </span>
     </label>
+  );
+}
+
+/** Dropdown options A to Z by their label (decades come out in date order, "1920s" before "1930s"). */
+function alphabetical<T extends { label: string }>(
+  options: T[] | undefined,
+): T[] | undefined {
+  return (
+    options && [...options].sort((a, b) => a.label.localeCompare(b.label, "en"))
+  );
+}
+
+/** Previous and Next, with a box to type a page number and jump straight to it (Enter or leaving the box). */
+function Pagination({
+  current,
+  last,
+  onGo,
+  className = "",
+}: {
+  current: number;
+  last: number;
+  onGo: (page: number) => void;
+  className?: string;
+}) {
+  const [typed, setTyped] = useState(String(current));
+  // Show the real page again whenever it changes (after Next, Back, or a filter change)
+  useEffect(() => setTyped(String(current)), [current]);
+
+  function jump() {
+    const n = Math.round(Number(typed));
+    if (!Number.isFinite(n) || typed.trim() === "")
+      return setTyped(String(current));
+    const page = Math.min(Math.max(n, 1), last);
+    setTyped(String(page));
+    if (page !== current) onGo(page);
+  }
+
+  return (
+    <nav
+      aria-label="Pages"
+      className={`flex items-center justify-between gap-4 ${className}`}
+    >
+      <PageButton disabled={current <= 1} onClick={() => onGo(current - 1)}>
+        Previous
+      </PageButton>
+      <label className="flex items-center gap-2 text-sm text-dim">
+        Page
+        <input
+          type="text"
+          inputMode="numeric"
+          value={typed}
+          onChange={(e) => setTyped(e.target.value.replace(/\D/g, ""))}
+          onKeyDown={(e) => e.key === "Enter" && jump()}
+          onBlur={jump}
+          aria-label={`Page number, 1 to ${last}`}
+          className="h-9 w-14 rounded-md border border-line bg-panel text-center text-screen hover:border-dim focus:border-tungsten focus:outline-none"
+        />
+        of {last.toLocaleString("en-US")}
+      </label>
+      <PageButton disabled={current >= last} onClick={() => onGo(current + 1)}>
+        Next
+      </PageButton>
+    </nav>
   );
 }
 

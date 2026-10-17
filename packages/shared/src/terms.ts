@@ -10,8 +10,8 @@ export const termKindSchema = z.enum([
 
 export const termSearchQuerySchema = z.object({
   kind: termKindSchema,
-  q: z.string().trim().min(2).max(100),
-  limit: z.coerce.number().int().min(1).max(20).default(8),
+  q: z.string().trim().max(100).default(""),
+  limit: z.coerce.number().int().min(1).max(30).default(8),
 });
 
 // { value, label, count }

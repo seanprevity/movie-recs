@@ -40,7 +40,8 @@ export function SearchBox() {
     };
   }, [text]);
 
-  const ready = debounced.trim().length >= 2;
+  // One character is enough: some films have one-letter titles ("M", "Z")
+  const ready = debounced.trim().length >= 1;
 
   // Only the query for the selected mode runs
   const { data: films } = useQuery({
@@ -73,7 +74,7 @@ export function SearchBox() {
         }));
 
   // only show the list while there's something typed, so it disappears as soon as the input is cleared
-  const showList = open && text.trim().length >= 2 && results !== undefined;
+  const showList = open && text.trim().length >= 1 && results !== undefined;
 
   // A new result list starts with nothing highlighted
   useEffect(() => setActive(-1), [debounced, mode]);
@@ -132,7 +133,7 @@ export function SearchBox() {
           aria-activedescendant={
             active >= 0 && results?.[active] ? `${listId}-${active}` : undefined
           }
-          className="min-w-0 flex-1 bg-transparent py-2 pl-3 text-sm text-screen placeholder:text-dim focus:outline-none sm:pl-4"
+          className="min-w-0 flex-1 bg-transparent py-2 pl-3 text-sm sm:pl-4 text-screen placeholder:text-dim focus:outline-none"
         />
 
         {/* Films / People switch. mousedown keeps focus in the input so the list stays open. */}
@@ -148,7 +149,7 @@ export function SearchBox() {
               aria-pressed={mode === m}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => switchMode(m)}
-              className={`rounded-full px-2 py-1 capitalize transition-colors sm:px-2.5 ${
+              className={`rounded-full px-2 py-1 capitalize sm:px-2.5 transition-colors ${
                 mode === m
                   ? "bg-tungsten text-ink"
                   : "text-dim hover:text-screen"

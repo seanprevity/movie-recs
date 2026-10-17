@@ -114,7 +114,6 @@ describe("GET /people/search", () => {
   });
 
   it.each([
-    ["too short", "q=m"],
     ["missing q", ""],
     ["limit over 50", "q=mann&limit=51"],
   ])("returns 400 when %s", async (_, query) => {

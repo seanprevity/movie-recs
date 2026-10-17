@@ -28,10 +28,12 @@ const TermFilter = ({ kind, label, value, onChange }: TermFilterProps) => {
     };
   }, [text]);
 
+  // Before anything is typed, list the most-used terms so people can see what kind of entries exist
+  const q = debounced.trim();
   const { data, isFetching } = useQuery({
-    queryKey: ["terms", kind, debounced],
-    queryFn: () => searchTerms(kind, debounced),
-    enabled: debounced.trim().length >= 2,
+    queryKey: ["terms", kind, q],
+    queryFn: () => searchTerms(kind, q, q === "" ? 20 : 8),
+    enabled: open,
   });
 
   function pick(term: string) {
@@ -61,7 +63,8 @@ const TermFilter = ({ kind, label, value, onChange }: TermFilterProps) => {
     );
   }
 
-  const showList = open && text.trim().length >= 2 && data !== undefined;
+  const showList = open && data !== undefined;
+  const browsing = text.trim() === "";
 
   return (
     <label className="relative grid gap-1.5 text-xs text-dim">
@@ -82,7 +85,7 @@ const TermFilter = ({ kind, label, value, onChange }: TermFilterProps) => {
             pick(data[0].value);
           }
         }}
-        placeholder="Type to search"
+        placeholder="Pick or type"
         role="combobox"
         aria-expanded={showList}
         aria-controls={listId}
@@ -96,9 +99,19 @@ const TermFilter = ({ kind, label, value, onChange }: TermFilterProps) => {
           role="listbox"
           className={`absolute top-full right-0 left-0 z-30 mt-1 max-h-72 min-w-56 overflow-y-auto rounded-md border border-line bg-panel py-1 shadow-2xl transition-opacity ${isFetching ? "opacity-70" : ""}`}
         >
+          {browsing && data.length > 0 && (
+            <li
+              role="presentation"
+              className="px-3 pt-1 pb-1.5 text-xs text-dim"
+            >
+              Most used, by number of films
+            </li>
+          )}
           {data.length === 0 && (
             <li className="px-3 py-2 text-sm text-dim">
-              No matches for "{text.trim()}"
+              {browsing
+                ? "Nothing to show yet"
+                : `No matches for "${text.trim()}"`}
             </li>
           )}
           {data.map((term) => (

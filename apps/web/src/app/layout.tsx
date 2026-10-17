@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Big_Shoulders, Public_Sans } from "next/font/google";
-import Link from "next/link";
 import "./globals.css";
 import { Providers } from "./providers";
+import { Suspense } from "react";
+import { NavButton } from "@/components/nav-button";
 import { SearchBox } from "@/components/search-box";
 
 const display = Big_Shoulders({
@@ -33,12 +34,9 @@ export default function RootLayout({
         <Providers>
           <header className="absolute inset-x-0 top-0 z-20">
             <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:gap-6 sm:px-6">
-              <Link
-                href="/"
-                className="shrink-0 font-display text-xl font-extrabold tracking-wide whitespace-nowrap text-screen sm:text-2xl"
-              >
-                Movie Recs
-              </Link>
+              <Suspense fallback={<span />}>
+                <NavButton />
+              </Suspense>
               <SearchBox />
             </div>
           </header>

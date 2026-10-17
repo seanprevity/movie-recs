@@ -6,7 +6,7 @@ export const personParamsSchema = z.object({
 });
 
 export const personSearchQuerySchema = z.object({
-  q: z.string().trim().min(2).max(100),
+  q: z.string().trim().min(1).max(100),
   limit: z.coerce.number().int().min(1).max(50).default(10),
 });
 
@@ -16,8 +16,8 @@ export const personSummarySchema = z.object({
   profilePath: z.string().nullable(),
 });
 
-// One film on a person's page: the usual card fields plus what they did on it
 export const personCreditSchema = movieSummarySchema.extend({
+  imdbVotes: z.number().int().nullable(),
   role: z.string(),
   characterName: z.string().nullable(),
 });
