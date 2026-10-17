@@ -6,12 +6,7 @@ import {
 } from "@movie-recs/shared";
 import type { Sql } from "postgres";
 import { z } from "zod";
-import {
-  escapeLike,
-  CANDIDATE_THRESHOLD,
-  KEEP_SIMILARITY,
-  searchPattern,
-} from "../../db/like.js";
+import { KEEP_SIMILARITY, searchPattern } from "../../db/like.js";
 
 export function createPeopleRepository(sql: Sql) {
   const movieSummaryCols = sql`
@@ -23,10 +18,7 @@ export function createPeopleRepository(sql: Sql) {
   return {
     async search(q: string, limit: number): Promise<PersonSearchResults> {
       const { pattern, prefix, fuzzy, oneWord, maxEdits } = searchPattern(q);
-      return sql.begin(async (tx) => {
-        if (fuzzy)
-          await tx`SELECT set_config('pg_trgm.word_similarity_threshold', ${String(CANDIDATE_THRESHOLD)}, true)`;
-        const rows = await tx`
+      const rows = await sql`
           WITH candidates AS (
             SELECT p.id
               FROM people p
@@ -57,25 +49,20 @@ export function createPeopleRepository(sql: Sql) {
                     p.popularity DESC NULLS LAST,
                     p.name
            LIMIT ${limit}`;
-        return z.array(personSummarySchema).parse(rows);
-      });
+      return z.array(personSummarySchema).parse(rows);
     },
 
     async findById(id: number): Promise<PersonDetail | null> {
-      const [person] = await sql`
-        SELECT id, name, profile_path, known_for_department
-          FROM people
-         WHERE id = ${id}
-      `;
-      if (!person) return null;
-
-      const credits = await sql`
-        SELECT ${movieSummaryCols}, c.role, c.character_name
+      const [[person], credits] = await Promise.all([
+        sql`SELECT id, name, profile_path, known_for_department FROM people WHERE id = ${id}`,
+        sql`SELECT ${movieSummaryCols}, c.role, c.character_name
           FROM credits c
           JOIN movies m ON m.id = c.movie_id
          WHERE c.person_id = ${id} AND NOT m.is_hidden
          ORDER BY m.release_year DESC NULLS LAST, m.title
-      `;
+      `,
+      ]);
+      if (!person) return null;
 
       return {
         id: person.id,

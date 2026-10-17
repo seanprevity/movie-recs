@@ -35,7 +35,7 @@ describe("GET /health", () => {
       });
     } finally {
       await brokenApp.close();
-      await deadSql.end();
+      await deadSql.end({ timeout: 0 }); // don't wait for queries still retrying the dead connection
     }
   });
 });

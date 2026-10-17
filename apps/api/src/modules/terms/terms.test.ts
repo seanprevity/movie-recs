@@ -44,7 +44,7 @@ describe("GET /terms/search", () => {
 
   it.each([
     ["bad kind", "kind=hbvi&q=Mann"],
-    ["limit over 20", "kind=keyword&q=an&limit=21"],
+    ["limit over 30", "kind=keyword&q=an&limit=31"],
   ])("returns 400 when %s", async (_, query) => {
     const response = await app.inject({
       method: "GET",

@@ -14,9 +14,11 @@ export function createMoviesService(
 ) {
   return {
     async getMovie(id: number): Promise<MovieDetail | null> {
-      const movie = await movies.findById(id);
+      const [movie, creditList] = await Promise.all([
+        movies.findById(id),
+        credits.findByMovieId(id),
+      ]);
       if (!movie) return null;
-      const creditList = await credits.findByMovieId(id);
       return { ...movie, credits: creditList };
     },
 
@@ -28,22 +30,16 @@ export function createMoviesService(
       if (!movie) return null;
 
       const beforeYear = before ? movie.releaseYear : null;
-      let collection: MovieSummary[] = [];
-      const seen = new Set<number>();
-      if (movie.collectionId !== null) {
-        collection = await movies.findCollection(
-          movie.collectionId,
-          id,
-          beforeYear,
-        );
-        collection.forEach((m) => seen.add(m.id));
-      }
-
-      const byDirector = await movies.findByDirectors(id, beforeYear);
+      const [collection, byDirector, bySimilar] = await Promise.all([
+        movie.collectionId !== null
+          ? movies.findCollection(movie.collectionId, id, beforeYear)
+          : Promise.resolve([]),
+        movies.findByDirectors(id, beforeYear),
+        movies.findSimilar(id, beforeYear),
+      ]);
+      const seen = new Set(collection.map((m) => m.id));
       const director = byDirector.filter((m) => !seen.has(m.id));
       director.forEach((m) => seen.add(m.id));
-
-      const bySimilar = await movies.findSimilar(id, beforeYear);
       const similar = bySimilar.filter((m) => !seen.has(m.id));
 
       return {

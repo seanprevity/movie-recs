@@ -70,7 +70,7 @@ describe("GET /movies/:id", () => {
       expect(response.statusCode).toBe(500);
     } finally {
       await brokenApp.close();
-      await deadSql.end();
+      await deadSql.end({ timeout: 0 });
     }
   });
 });
@@ -190,7 +190,7 @@ describe("GET /movies/:id/recommendations", () => {
       expect(response.statusCode).toBe(500);
     } finally {
       await brokenApp.close();
-      await deadSql.end();
+      await deadSql.end({ timeout: 0 });
     }
   });
 });
@@ -245,7 +245,7 @@ describe("GET /movies/search", () => {
   it("returns 400 when query is too small", async () => {
     const response = await app.inject({
       method: "GET",
-      url: "/movies/search?q=a",
+      url: "/movies/search?q=%20%20",
     });
 
     expect(response.statusCode).toBe(400);

@@ -26,10 +26,6 @@ export function searchPattern(q: string) {
   };
 }
 
-// How alike (0 to 1) a name must be for the trigram index to return it as a candidate. Low on
-// purpose: the edit-distance check is what filters out the noise.
-export const CANDIDATE_THRESHOLD = 0.25;
-
 // Candidates at least this alike are kept even without one close word, which covers multi-word
 // typos like "pulp fictoin".
 export const KEEP_SIMILARITY = 0.45;

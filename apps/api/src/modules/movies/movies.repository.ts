@@ -8,8 +8,6 @@ import {
 } from "@movie-recs/shared";
 import { z } from "zod";
 import {
-  escapeLike,
-  CANDIDATE_THRESHOLD,
   KEEP_SIMILARITY,
   searchPattern,
 } from "../../db/like.js";
@@ -102,10 +100,7 @@ export function createMoviesRepository(sql: Sql) {
 
     async findSearch(q: string, limit: number): Promise<MovieSummary[]> {
       const { pattern, prefix, fuzzy, oneWord, maxEdits } = searchPattern(q);
-      return sql.begin(async (tx) => {
-        if (fuzzy)
-          await tx`SELECT set_config('pg_trgm.word_similarity_threshold', ${String(CANDIDATE_THRESHOLD)}, true)`;
-        const rows = await tx`
+      const rows = await sql`
           WITH candidates AS (
             SELECT movies.id
               FROM movies
@@ -134,8 +129,7 @@ export function createMoviesRepository(sql: Sql) {
                     extensions.word_similarity(${q}, movies.title) DESC,
                     movies.imdb_votes DESC NULLS LAST
            LIMIT ${limit}`;
-        return z.array(movieSummarySchema).parse(rows);
-      });
+      return z.array(movieSummarySchema).parse(rows);
     },
 
     async findByFilter(filter: MovieListQuery): Promise<MovieList> {
@@ -197,26 +191,22 @@ export function createMoviesRepository(sql: Sql) {
       const limit = filter.limit;
       const page = filter.page;
 
-      const rows = await sql`
-                  SELECT ${summaryCols}, count(*) OVER ()::int AS total
-                    FROM movies
-                   WHERE ${where}
-                   ORDER BY ${orderBy}, movies.id
-                   LIMIT ${limit}
-                  OFFSET ${(page - 1) * limit}`;
+      const [rows, [countRow]] = await Promise.all([
+        sql`SELECT ${summaryCols}
+        FROM movies
+       WHERE ${where}
+       ORDER BY ${orderBy}, movies.id
+       LIMIT ${limit} OFFSET ${(page - 1) * limit}`,
+        sql<
+          { count: number }[]
+        >`SELECT count(*)::int AS count FROM movies WHERE ${where}`,
+      ]);
 
-      let total: number | undefined = rows[0]?.total;
-      if (total === undefined) {
-        // Past the last page there are no rows to read the total from, so count separately
-        const [row] = await sql<{ count: number }[]>`
-                            SELECT count(*)::int AS count FROM movies WHERE ${where}`;
-        total = row?.count ?? 0;
-      }
       return {
         results: z.array(movieSummarySchema).parse(rows),
         page,
         limit,
-        total,
+        total: countRow?.count ?? 0,
       };
     },
   };
