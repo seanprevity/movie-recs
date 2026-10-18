@@ -7,5 +7,8 @@ const envFile = fileURLToPath(new URL(".env.test", import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 export default defineConfig({
-  test: {},
+  test: {
+    include: ["src/**/*.test.ts"],
+    fileParallelism: false,
+  },
 });

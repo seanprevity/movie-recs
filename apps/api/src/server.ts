@@ -11,6 +11,7 @@ const app = buildApp({
     }),
   },
   corsOrigin: env.CORS_ORIGIN,
+  internalKey: env.INTERNAL_API_KEY,
 });
 
 // close db when fastify stops

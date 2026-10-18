@@ -15,6 +15,7 @@
   "type": "module",
   "dependencies": {
     "@fastify/cors": "^11.3.1",
+    "@fastify/rate-limit": "^11.2.1",
     "@movie-recs/shared": "workspace:*",
     "fastify": "^5.12.7",
     "fastify-type-provider-zod": "^7.0.0",

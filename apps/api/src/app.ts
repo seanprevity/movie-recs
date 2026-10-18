@@ -1,4 +1,4 @@
-import fastify, { type FastifyServerOptions } from "fastify";
+import fastify, { type FastifyError, type FastifyServerOptions } from "fastify";
 import type { Sql } from "postgres";
 import {
   serializerCompiler,
@@ -20,20 +20,46 @@ import { peopleRoutes } from "./modules/people/people.routes.js";
 import { createTermsService } from "./modules/terms/terms.service.js";
 import { createTermsRepository } from "./modules/terms/terms.repository.js";
 import { termsRoutes } from "./modules/terms/terms.routes.js";
+import rateLimit from "@fastify/rate-limit";
 
 type AppOptions = {
   sql: Sql;
   logger?: FastifyServerOptions["logger"];
   corsOrigin?: string;
+  internalKey?: string | undefined;
 };
 
-export function buildApp({ sql, logger = false, corsOrigin }: AppOptions) {
+export function buildApp({
+  sql,
+  logger = false,
+  corsOrigin,
+  internalKey,
+}: AppOptions) {
   const app = fastify({ logger }).withTypeProvider<ZodTypeProvider>();
 
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
   app.register(cors, { origin: corsOrigin ?? false });
+  app.register(rateLimit, {
+    max: 300,
+    timeWindow: "1 minute",
+    allowList: (request) =>
+      !!internalKey && request.headers["x-internal-key"] === internalKey,
+  });
+
+  app.setErrorHandler<FastifyError>((error, request, reply) => {
+    const status = error.statusCode ?? 500;
+    if (status >= 500) {
+      // Full details go to the log for you; the visitor gets a plain message
+      request.log.error(error);
+      return reply
+        .code(500)
+        .send({ message: "Something went wrong. Try again in a moment." });
+    }
+    // 400s (bad input) and 429s (rate limit) are safe to show as they are
+    return reply.code(status).send({ message: error.message });
+  });
 
   // Routes
   app.get(

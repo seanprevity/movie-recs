@@ -8,6 +8,7 @@ const envSchema = z.object({
   DATABASE_URL: z.url(),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
   CORS_ORIGIN: z.url().default("http://localhost:3000"),
+  INTERNAL_API_KEY: z.string().min(32).optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

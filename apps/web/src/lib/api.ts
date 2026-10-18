@@ -39,7 +39,11 @@ export async function apiGet<S extends z.ZodType>(
   path: string,
   schema: S,
 ): Promise<z.infer<S>> {
-  const response = await fetch(`${API_URL}${path}`);
+  const response = await fetch(`${API_URL}${path}`, {
+    headers: process.env.INTERNAL_API_KEY
+      ? { "x-internal-key": process.env.INTERNAL_API_KEY }
+      : undefined,
+  });
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     throw new ApiError(

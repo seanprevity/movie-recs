@@ -17,6 +17,7 @@ export const peopleRoutes: FastifyPluginAsyncZod<PeopleRoutesOptions> = async (
   app.get(
     "/search",
     {
+      config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
       schema: {
         querystring: personSearchQuerySchema,
         response: {

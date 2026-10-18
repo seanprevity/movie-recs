@@ -65,6 +65,7 @@ export const moviesRoutes: FastifyPluginAsyncZod<MoviesRoutesOptions> = async (
   app.get(
     "/search",
     {
+      config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
       schema: {
         querystring: searchQuerySchema,
         response: {
