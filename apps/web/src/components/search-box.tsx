@@ -112,7 +112,7 @@ export function SearchBox() {
 
   return (
     <div className="relative w-full max-w-sm min-w-0">
-      <div className="flex items-center rounded-full border border-line bg-ink/70 backdrop-blur focus-within:border-tungsten">
+      <div className="flex items-center rounded-full border border-line bg-ink/70 backdrop-blur focus-within:border-dim">
         <input
           type="text"
           value={text}
@@ -150,7 +150,7 @@ export function SearchBox() {
               onClick={() => switchMode(m)}
               className={`rounded-full px-2 py-1 capitalize sm:px-2.5 transition-colors ${
                 mode === m
-                  ? "bg-tungsten text-ink"
+                  ? "bg-line text-screen"
                   : "text-dim hover:text-screen"
               }`}
             >

@@ -16,7 +16,7 @@ export function MovieCard({ movie }: { movie: MovieSummary }) {
             alt=""
             fill
             sizes="(min-width: 1024px) 160px, 40vw"
-            className="object-cover transition-opacity group-hover:opacity-80"
+            className="object-cover transition-opacity group-hover:opacity-70"
           />
         ) : (
           <span className="absolute inset-0 grid place-items-center p-3 text-center text-sm font-medium text-dim">
@@ -24,7 +24,7 @@ export function MovieCard({ movie }: { movie: MovieSummary }) {
           </span>
         )}
       </div>
-      <p className="mt-2 line-clamp-2 text-sm leading-snug text-screen group-hover:underline">
+      <p className="mt-2 line-clamp-2 text-sm leading-snug text-screen group-hover:text-screen/60">
         {movie.title}
       </p>
       <p className="text-xs text-dim">

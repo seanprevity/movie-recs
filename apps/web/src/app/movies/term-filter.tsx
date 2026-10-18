@@ -18,6 +18,7 @@ const TermFilter = ({ kind, label, value, onChange }: TermFilterProps) => {
   const [debounced, setDebounced] = useState("");
   const [open, setOpen] = useState(false);
   const listId = useId();
+  const labelId = useId();
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -67,10 +68,12 @@ const TermFilter = ({ kind, label, value, onChange }: TermFilterProps) => {
   const browsing = text.trim() === "";
 
   return (
-    <label className="relative grid gap-1.5 text-xs text-dim">
-      {label}
+    // A div, not a <label>: a label passes its hover on to the box, so the outline showed over the text too
+    <div className="relative grid gap-1.5 text-xs text-dim">
+      <span id={labelId}>{label}</span>
       <input
         type="text"
+        aria-labelledby={labelId}
         value={text}
         onChange={(e) => {
           setText(e.target.value);
@@ -134,7 +137,7 @@ const TermFilter = ({ kind, label, value, onChange }: TermFilterProps) => {
           ))}
         </ul>
       )}
-    </label>
+    </div>
   );
 };
 

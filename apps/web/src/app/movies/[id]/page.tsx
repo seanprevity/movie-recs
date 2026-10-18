@@ -123,9 +123,7 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
       <div className="mx-auto grid max-w-6xl gap-12 px-4 pb-16 sm:px-6 lg:grid-cols-[1fr_20rem]">
         <section>
           {movie.tagline && (
-            <p className="text-xl font-bold text-white">
-              {movie.tagline}
-            </p>
+            <p className="text-xl font-bold text-white">{movie.tagline}</p>
           )}
           {movie.overview ? (
             <p className="mt-4 max-w-[65ch] text-lg leading-relaxed text-screen/95">
@@ -135,21 +133,26 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
             <p className="mt-4 text-dim">No synopsis available.</p>
           )}
           {movie.keywords.length > 0 && (
-            <ul
-              aria-label="Keywords"
-              className="mt-8 flex max-w-[65ch] flex-wrap gap-2"
-            >
-              {movie.keywords.slice(0, 12).map((keyword) => (
-                <li key={keyword}>
-                  <Link
-                    href={`/movies?keyword=${encodeURIComponent(keyword)}`}
-                    className="inline-block rounded-full border border-line px-3 py-1 text-xs text-dim hover:border-tungsten hover:text-tungsten"
-                  >
-                    {keyword}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <>
+              <h2 id="keywords-heading" className="mt-8 text-sm text-screen/80">
+                Keywords
+              </h2>
+              <ul
+                aria-labelledby="keywords-heading"
+                className="mt-2 flex max-w-[65ch] flex-wrap gap-2"
+              >
+                {movie.keywords.slice(0, 12).map((keyword) => (
+                  <li key={keyword}>
+                    <Link
+                      href={`/movies?keyword=${encodeURIComponent(keyword)}`}
+                      className="inline-block rounded-full border border-line px-3 py-1 text-xs text-dim hover:border-tungsten hover:text-tungsten"
+                    >
+                      {keyword}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </section>
 

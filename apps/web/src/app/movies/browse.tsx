@@ -3,7 +3,7 @@
 import type { MovieListQuery } from "@movie-recs/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { MovieCard } from "@/components/movie-card";
 import { getFilters, listMovies } from "@/lib/api";
 import TermFilter from "./term-filter";
@@ -107,7 +107,7 @@ const Browse = () => {
                     scroll: false,
                   })
                 }
-                className="text-sm underline underline-offset-2 hover:text-screen"
+                className="text-sm underline underline-offset-2 hover:text-screen hover:cursor-pointer"
               >
                 Clear filters
               </button>
@@ -254,14 +254,17 @@ function Select({
   onChange: (value: string) => void;
   noAny?: boolean;
 }) {
+  // A div, not a <label>: a label passes its hover on to the box, so the outline showed over the text too
+  const labelId = useId();
   return (
-    <label className="grid gap-1.5 text-xs text-dim">
-      {label}
+    <div className="grid gap-1.5 text-xs text-dim">
+      <span id={labelId}>{label}</span>
       <span className="relative">
         <select
+          aria-labelledby={labelId}
           value={value ?? (noAny ? options?.[0]?.value : "")}
           onChange={(e) => onChange(e.target.value)}
-          className={`h-10 w-full min-w-0 appearance-none rounded-md border bg-panel pr-9 pl-3 text-sm text-screen hover:border-dim focus:border-tungsten focus:outline-none ${value ? "border-tungsten/60" : "border-line"}`}
+          className={`h-10 w-full min-w-0 appearance-none rounded-md border bg-panel pr-9 pl-3 text-sm text-screen hover:border-dim hover:cursor-pointer focus:border-tungsten focus:outline-none ${value ? "border-tungsten/60" : "border-line"}`}
         >
           {!noAny && <option value="">Any</option>}
           {options?.map((o) => (
@@ -280,7 +283,7 @@ function Select({
           ▾
         </span>
       </span>
-    </label>
+    </div>
   );
 }
 
@@ -324,7 +327,7 @@ function Pagination({
       <PageButton disabled={current <= 1} onClick={() => onGo(current - 1)}>
         Previous
       </PageButton>
-      <label className="flex items-center gap-2 text-sm text-dim">
+      <div className="flex items-center gap-2 text-sm text-dim">
         Page
         <input
           type="text"
@@ -337,7 +340,7 @@ function Pagination({
           className="h-9 w-14 rounded-md border border-line bg-panel text-center text-screen hover:border-dim focus:border-tungsten focus:outline-none"
         />
         of {last.toLocaleString("en-US")}
-      </label>
+      </div>
       <PageButton disabled={current >= last} onClick={() => onGo(current + 1)}>
         Next
       </PageButton>
@@ -359,7 +362,7 @@ function PageButton({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="rounded-full border border-line px-5 py-2 text-sm text-screen hover:border-tungsten hover:text-tungsten disabled:invisible"
+      className="rounded-full border border-line px-5 py-2 text-sm text-screen hover:border-tungsten hover:cursor-pointer hover:text-tungsten disabled:invisible"
     >
       {children}
     </button>

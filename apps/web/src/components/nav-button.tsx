@@ -80,4 +80,4 @@ export function NavButton() {
 }
 
 const buttonClass =
-  "flex shrink-0 items-center gap-2 rounded-full border border-line bg-ink/70 px-4 py-1.5 text-sm text-screen backdrop-blur hover:border-tungsten hover:text-tungsten";
+  "flex shrink-0 items-center gap-2 rounded-full border border-line bg-ink/70 px-4 py-1.5 text-sm text-screen backdrop-blur hover:border-screen/70 hover:text-screen/70 hover:cursor-pointer";
