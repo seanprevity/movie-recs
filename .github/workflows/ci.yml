@@ -42,3 +42,5 @@ jobs:
         run: pnpm -r run test
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NODE_ENV: test
+          PORT: 4000

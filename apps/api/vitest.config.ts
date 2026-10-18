@@ -1,7 +1,10 @@
 import { defineConfig } from "vitest/config";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
-// Load test settings (a local database, never production)
-process.loadEnvFile(".env.test");
+// Local runs read .env.test; in CI it doesn't exist, use GitHub secrets instead.
+const envFile = fileURLToPath(new URL(".env.test", import.meta.url));
+if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 export default defineConfig({
   test: {},
