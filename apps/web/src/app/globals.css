@@ -2,7 +2,7 @@
 
 /*
  * Design tokens. Tailwind turns each --color-* into utilities (bg-ink, text-screen, border-line...)
- * and each --font-* into font-* classes.
+ * and --font-sans into the font-sans class and the page's default font.
  *   ink       page background: the dark of a cinema before the film starts
  *   panel     raised surfaces: cards, the toggle track
  *   line      hairlines and borders
@@ -18,8 +18,9 @@
   --color-dim: #9aa3b2;
   --color-tungsten: #e6b35c;
 
-  --font-display: var(--font-big-shoulders), "Arial Narrow", sans-serif;
-  --font-sans: var(--font-public-sans), system-ui, sans-serif;
+  /* The font is loaded in layout.tsx; this is the fallback while it loads */
+  --font-sans:
+    var(--font-main), system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 html {

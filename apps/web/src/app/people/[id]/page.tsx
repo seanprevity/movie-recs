@@ -44,14 +44,14 @@ async function PersonDetails({ params }: { params: Promise<{ id: string }> }) {
               className="object-cover"
             />
           ) : (
-            <span className="absolute inset-0 grid place-items-center font-display text-5xl font-extrabold text-dim">
+            <span className="absolute inset-0 grid place-items-center text-4xl font-semibold text-dim">
               {initials(person.name)}
             </span>
           )}
         </div>
 
         <div>
-          <h1 className="font-display text-5xl leading-[0.95] font-extrabold text-balance sm:text-7xl lg:text-8xl">
+          <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl">
             {person.name}
           </h1>
           {roles && <p className="mt-3 text-lg text-dim">{roles}</p>}
@@ -74,7 +74,7 @@ async function PersonDetails({ params }: { params: Promise<{ id: string }> }) {
 
 /**
  * What this person mostly does, from their credits: "Actor", "Director", or two or three joined
- * when they're tied ("Director and writer"). Nothing when they only have other credits.
+ * when they’re tied ("Director and writer"). Nothing when they only have other credits.
  */
 function mainRoles(
   directed: number,
@@ -113,7 +113,7 @@ function PersonSkeleton() {
   );
 }
 
-/** Tab title and link preview: "Michael Mann · Movie Recs", with what they're credited for and their photo. */
+/** Tab title and link preview: "Michael Mann · Movie Recs", with what they’re credited for and their photo. */
 export async function generateMetadata({
   params,
 }: {

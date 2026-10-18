@@ -55,11 +55,8 @@ export async function apiGet<S extends z.ZodType>(
 }
 
 // returns recommendations for a movie given its id
-export function getRecommendations(id: number, before: boolean) {
-  return apiGet(
-    `/movies/${id}/recommendations?before=${before}`,
-    recommendationsSchema,
-  );
+export function getRecommendations(id: number) {
+  return apiGet(`/movies/${id}/recommendations`, recommendationsSchema);
 }
 
 // sends back a string "Hea", searches db for matching movies

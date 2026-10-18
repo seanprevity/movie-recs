@@ -93,7 +93,7 @@ const Browse = () => {
     <>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div>
-          <h1 className="font-display text-5xl font-extrabold sm:text-6xl">
+          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
             Browse films
           </h1>
           <p className="mt-1 flex h-6 items-baseline gap-4 text-dim">
@@ -196,7 +196,7 @@ const Browse = () => {
 
       {movieList && movieList.results.length === 0 && (
         <div className="mt-16 text-center">
-          <p className="font-display text-3xl font-extrabold">
+          <p className="text-2xl font-semibold tracking-tight">
             No films match these filters
           </p>
           <p className="mt-2 text-dim">

@@ -1,20 +1,16 @@
 import type { Metadata } from "next";
-import { Big_Shoulders, Public_Sans } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { Suspense } from "react";
 import { NavButton } from "@/components/nav-button";
 import { SearchBox } from "@/components/search-box";
 
-const display = Big_Shoulders({
+// To change, import one from next/font/google here
+// and keep variable: "--font-main"
+const sans = Inter({
   subsets: ["latin"],
-  weight: ["600", "800"],
-  variable: "--font-big-shoulders",
-});
-
-const sans = Public_Sans({
-  subsets: ["latin"],
-  variable: "--font-public-sans",
+  variable: "--font-main",
 });
 
 export const metadata: Metadata = {
@@ -29,7 +25,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable}`}>
+    <html lang="en" className={sans.variable}>
       <body className="flex min-h-dvh flex-col">
         <Providers>
           <header className="absolute inset-x-0 top-0 z-20">

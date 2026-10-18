@@ -1,13 +1,14 @@
+// src/app/movies/[id]/page.tsx
 import type { CreditRow, MovieDetail } from "@movie-recs/shared";
+import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getMovie, orNotFound } from "@/lib/api";
+import { initials } from "@/lib/names";
 import { tmdbImage } from "@/lib/tmdb";
 import Recommendations from "./recommendations";
-import Link from "next/link";
-import { initials } from "@/lib/names";
-import { Metadata } from "next";
 
 async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
   // read the id, load the film, split the credits
@@ -54,40 +55,52 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
           </div>
 
           <div>
-            <h1 className="font-display text-5xl leading-[0.95] font-extrabold text-balance sm:text-7xl lg:text-8xl">
+            <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl">
               {movie.title}
             </h1>
             {movie.originalTitle && movie.originalTitle !== movie.title && (
               <p className="mt-2 text-lg text-dim">{movie.originalTitle}</p>
             )}
 
-            <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-dim">
-              {movie.releaseYear && (
-                <span>
-                  {movie.decade ? (
-                    <BrowseLink
-                      param="decade"
-                      value={String(movie.decade)}
-                      label={String(movie.releaseYear)}
-                    />
-                  ) : (
-                    movie.releaseYear
-                  )}
-                </span>
-              )}
-              {movie.runtimeMinutes && (
-                <span>{formatRuntime(movie.runtimeMinutes)}</span>
-              )}
-              {movie.genres.length > 0 && (
-                <span>
-                  <BrowseLinks param="genre" values={movie.genres} />
-                </span>
-              )}
+            {/* Year, runtime and director on one line, split by dots: "1995 · 2 h 50 min · Directed by Michael Mann" */}
+            <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-dim">
+              {[
+                movie.releaseYear && (
+                  <span key="year">
+                    {movie.decade ? (
+                      <BrowseLink
+                        param="decade"
+                        value={String(movie.decade)}
+                        label={String(movie.releaseYear)}
+                      />
+                    ) : (
+                      movie.releaseYear
+                    )}
+                  </span>
+                ),
+                movie.runtimeMinutes && (
+                  <span key="runtime">
+                    {formatRuntime(movie.runtimeMinutes)}
+                  </span>
+                ),
+                directors.length > 0 && (
+                  <span key="director">
+                    Directed by <PeopleLinks people={directors} />
+                  </span>
+                ),
+              ]
+                .filter(Boolean)
+                .map((part, i) => (
+                  <span key={i} className="contents">
+                    {i > 0 && <span aria-hidden>·</span>}
+                    {part}
+                  </span>
+                ))}
             </p>
 
             {rating && (
               <p className="mt-5 flex items-baseline gap-2">
-                <span className="font-display text-4xl font-extrabold text-tungsten">
+                <span className="text-3xl font-bold text-tungsten">
                   {rating.value.toFixed(1)}
                 </span>
                 <span className="text-sm text-dim">
@@ -110,12 +123,12 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
       <div className="mx-auto grid max-w-6xl gap-12 px-4 pb-16 sm:px-6 lg:grid-cols-[1fr_20rem]">
         <section>
           {movie.tagline && (
-            <p className="font-display text-2xl font-semibold text-screen/90">
+            <p className="text-xl font-bold text-white">
               {movie.tagline}
             </p>
           )}
           {movie.overview ? (
-            <p className="mt-4 max-w-[65ch] text-lg leading-relaxed text-screen/85">
+            <p className="mt-4 max-w-[65ch] text-lg leading-relaxed text-screen/95">
               {movie.overview}
             </p>
           ) : (
@@ -141,8 +154,17 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
         </section>
 
         <dl className="grid content-start gap-5 text-sm">
-          <Fact label="Directed by" people={directors} />
           <Fact label="Written by" people={writers} />
+          {movie.genres.length > 0 && (
+            <div>
+              <dt className="text-dim">
+                {movie.genres.length === 1 ? "Genre" : "Genres"}
+              </dt>
+              <dd className="mt-1 text-screen">
+                <BrowseLinks param="genre" values={movie.genres} />
+              </dd>
+            </div>
+          )}
           {movie.subgenres.length > 0 && (
             <div>
               <dt className="text-dim">Also described as</dt>
@@ -164,6 +186,12 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
               </dd>
             </div>
           )}
+          {movie.collectionName && (
+            <div>
+              <dt className="text-dim">Part of</dt>
+              <dd className="mt-1 text-screen">{movie.collectionName}</dd>
+            </div>
+          )}
         </dl>
       </div>
 
@@ -176,7 +204,7 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <h2
               id="cast-heading"
-              className="font-display text-3xl font-extrabold"
+              className="text-2xl font-semibold tracking-tight"
             >
               Cast
             </h2>
@@ -193,11 +221,33 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
 
       <Recommendations
         movieId={movie.id}
-        releaseYear={movie.releaseYear}
         directorNames={directors.map((d) => d.name)}
       />
     </article>
   );
+}
+
+/** One labelled list of people in the facts column; hidden when there's nobody to show. */
+function Fact({ label, people }: { label: string; people: CreditRow[] }) {
+  if (people.length === 0) return null;
+  return (
+    <div>
+      <dt className="text-dim">{label}</dt>
+      <dd className="mt-1 text-screen">
+        <PeopleLinks people={people} />
+      </dd>
+    </div>
+  );
+}
+
+/** Names separated by commas, each linking to the person's page. */
+function PeopleLinks({ people }: { people: CreditRow[] }) {
+  return people.map((p, i) => (
+    <span key={p.personId}>
+      {i > 0 && ", "}
+      <PersonLink id={p.personId} name={p.name} />
+    </span>
+  ));
 }
 
 /** One actor: photo (or initials), name, and the character they played. Links to their page. */
@@ -218,7 +268,7 @@ function CastMember({ person }: { person: CreditRow }) {
             className="object-cover transition-opacity group-hover:opacity-80"
           />
         ) : (
-          <span className="absolute inset-0 grid place-items-center font-display text-4xl font-extrabold text-dim">
+          <span className="absolute inset-0 grid place-items-center text-3xl font-semibold text-dim">
             {initials(person.name)}
           </span>
         )}
@@ -273,24 +323,6 @@ function PersonLink({ id, name }: { id: number; name: string }) {
     >
       {name}
     </Link>
-  );
-}
-
-/** One labelled list of people in the facts column; hidden when there's nobody to show. */
-function Fact({ label, people }: { label: string; people: CreditRow[] }) {
-  if (people.length === 0) return null;
-  return (
-    <div>
-      <dt className="text-dim">{label}</dt>
-      <dd className="mt-1 text-screen">
-        {people.map((p, i) => (
-          <span key={p.personId}>
-            {i > 0 && ", "}
-            <PersonLink id={p.personId} name={p.name} />
-          </span>
-        ))}
-      </dd>
-    </div>
   );
 }
 

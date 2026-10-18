@@ -7,10 +7,7 @@ import {
   type MovieSummary,
 } from "@movie-recs/shared";
 import { z } from "zod";
-import {
-  KEEP_SIMILARITY,
-  searchPattern,
-} from "../../db/like.js";
+import { KEEP_SIMILARITY, searchPattern } from "../../db/like.js";
 
 export function createMoviesRepository(sql: Sql) {
   const cols = sql`
@@ -41,7 +38,6 @@ export function createMoviesRepository(sql: Sql) {
     async findCollection(
       collectionId: number,
       movieId: number,
-      beforeYear: number | null,
     ): Promise<MovieSummary[]> {
       const rows = await sql`
                   SELECT ${summaryCols} 
@@ -49,22 +45,17 @@ export function createMoviesRepository(sql: Sql) {
                    WHERE movies.id <> ${movieId} 
                      AND movies.collection_id = ${collectionId}
                      AND NOT is_hidden
-                     ${beforeYear !== null ? sql`AND movies.release_year < ${beforeYear}` : sql``} 
                    ORDER BY movies.release_year`;
 
       return z.array(movieSummarySchema).parse(rows);
     },
 
-    async findByDirectors(
-      id: number,
-      beforeYear: number | null,
-    ): Promise<MovieSummary[]> {
+    async findByDirectors(id: number): Promise<MovieSummary[]> {
       const rows = await sql`
                   SELECT ${summaryCols} 
                     FROM movies 
                    WHERE movies.id <> ${id} 
                      AND NOT movies.is_hidden
-                     ${beforeYear !== null ? sql`AND movies.release_year < ${beforeYear}` : sql``} 
                      AND movies.id IN (
                          SELECT directed.movie_id
                            FROM credits AS directed
@@ -82,10 +73,7 @@ export function createMoviesRepository(sql: Sql) {
       return z.array(movieSummarySchema).parse(rows);
     },
 
-    async findSimilar(
-      id: number,
-      beforeYear: number | null,
-    ): Promise<MovieSummary[]> {
+    async findSimilar(id: number): Promise<MovieSummary[]> {
       const rows = await sql`
                SELECT ${summaryCols}
                  FROM movie_similarities
@@ -93,7 +81,6 @@ export function createMoviesRepository(sql: Sql) {
                 WHERE movie_similarities.movie_id = ${id}
                   AND movie_similarities.signal = 'similar'
                   AND NOT movies.is_hidden
-                  ${beforeYear !== null ? sql`AND movies.release_year < ${beforeYear}` : sql``} 
                 ORDER BY movie_similarities.score DESC`;
       return z.array(movieSummarySchema).parse(rows);
     },

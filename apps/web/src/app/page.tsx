@@ -22,7 +22,7 @@ async function HomeContent() {
 
   return (
     <>
-      <Intro filmCount={topRated.total} posters={wall} />
+      <Intro posters={wall} />
 
       <div className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
         <div className="space-y-12">
@@ -59,7 +59,7 @@ async function HomeContent() {
               <li key={d.value}>
                 <Link
                   href={`/movies?decade=${d.value}`}
-                  className="group flex items-baseline gap-2 font-display text-4xl font-extrabold text-screen/80 transition-colors hover:text-tungsten sm:text-6xl"
+                  className="group flex items-baseline gap-2 text-3xl font-bold tracking-tight text-screen/80 transition-colors hover:text-tungsten sm:text-5xl"
                 >
                   {d.label}
                   <span className="font-sans text-sm font-normal text-dim group-hover:text-tungsten">
@@ -79,18 +79,12 @@ async function HomeContent() {
  * The top of the home page: what the site is, over a dimmed, tilted wall of posters.
  * Without posters (while loading) it shows the same text on the plain background.
  */
-function Intro({
-  filmCount,
-  posters = [],
-}: {
-  filmCount?: number;
-  posters?: MovieSummary[];
-}) {
+function Intro({ posters = [] }: { posters?: MovieSummary[] }) {
   return (
     <section className="relative isolate mb-14 overflow-hidden border-b border-line">
       {posters.length > 0 && (
         <div aria-hidden className="absolute inset-0 -z-20">
-          <div className="absolute -inset-x-24 -top-24 grid -rotate-6 grid-cols-4 gap-3 opacity-35 sm:grid-cols-6 lg:grid-cols-8">
+          <div className="absolute -inset-x-24 -top-24 grid -rotate-6 grid-cols-4 gap-3 opacity-40 sm:grid-cols-6 lg:grid-cols-8">
             {[...posters, ...posters].slice(0, 24).map((movie, i) => (
               <div
                 key={`${movie.id}-${i}`}
@@ -108,10 +102,10 @@ function Intro({
           </div>
         </div>
       )}
-      {/* Fade the wall: dark on the left where the text sits, and into the page at the bottom */}
+      {/* Fade the wall: darker on the left where the text sits (posters still show through), and into the page at the bottom */}
       <div
         aria-hidden
-        className="absolute inset-0 -z-10 bg-linear-to-r from-ink via-ink/85 to-ink/40"
+        className="absolute inset-0 -z-10 bg-linear-to-r from-ink/80 via-ink/55 to-ink/20"
       />
       <div
         aria-hidden
@@ -119,16 +113,13 @@ function Intro({
       />
 
       <div className="mx-auto max-w-6xl px-4 pt-32 pb-20 sm:px-6 sm:pt-40 sm:pb-28">
-        <h1 className="font-display text-7xl leading-[0.85] font-extrabold sm:text-9xl">
-          Movie Recs
+        <h1 className="max-w-[14ch] text-5xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-7xl">
+          Find your next movie
         </h1>
         <p className="mt-6 max-w-[48ch] text-lg leading-relaxed text-screen/90">
-          {filmCount !== undefined
-            ? `Browse ${filmCount.toLocaleString("en-US")} films`
-            : "Browse films"}{" "}
-          by genre, decade, language, country, style and studio, find the ones
-          rated higher than their era usually gets, and see what to watch after
-          each one.
+          Browse over 10,000 films by genre, decade, language, country, style
+          and studio, find the ones rated higher than their era usually gets,
+          and see what to watch after each one.
         </p>
         <Link
           href="/movies"

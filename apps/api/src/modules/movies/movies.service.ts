@@ -22,20 +22,15 @@ export function createMoviesService(
       return { ...movie, credits: creditList };
     },
 
-    async getRecommendations(
-      id: number,
-      before: boolean,
-    ): Promise<Recommendations | null> {
+    async getRecommendations(id: number): Promise<Recommendations | null> {
       const movie = await movies.findById(id);
       if (!movie) return null;
-
-      const beforeYear = before ? movie.releaseYear : null;
       const [collection, byDirector, bySimilar] = await Promise.all([
         movie.collectionId !== null
-          ? movies.findCollection(movie.collectionId, id, beforeYear)
+          ? movies.findCollection(movie.collectionId, id)
           : Promise.resolve([]),
-        movies.findByDirectors(id, beforeYear),
-        movies.findSimilar(id, beforeYear),
+        movies.findByDirectors(id),
+        movies.findSimilar(id),
       ]);
       const seen = new Set(collection.map((m) => m.id));
       const director = byDirector.filter((m) => !seen.has(m.id));

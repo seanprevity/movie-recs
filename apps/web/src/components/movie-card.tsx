@@ -19,7 +19,7 @@ export function MovieCard({ movie }: { movie: MovieSummary }) {
             className="object-cover transition-opacity group-hover:opacity-80"
           />
         ) : (
-          <span className="absolute inset-0 grid place-items-center p-3 text-center font-display text-lg font-semibold text-dim">
+          <span className="absolute inset-0 grid place-items-center p-3 text-center text-sm font-medium text-dim">
             {movie.title}
           </span>
         )}

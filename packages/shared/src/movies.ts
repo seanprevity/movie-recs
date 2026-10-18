@@ -63,10 +63,6 @@ export const movieDetailSchema = movieSchema
   })
   .extend({ credits: z.array(creditSchema) });
 
-export const recommendationsQuerySchema = z.object({
-  before: z.stringbool().default(false),
-});
-
 export const recommendationsSchema = z.object({
   collection: z.object({
     name: z.string().nullable(),

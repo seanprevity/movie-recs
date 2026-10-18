@@ -105,7 +105,7 @@ export function Filmography({ credits }: { credits: PersonCredit[] }) {
         {sections.map(({ title, list }) => (
           <section key={title}>
             <h2 className="flex items-baseline gap-3 border-b border-line pb-3">
-              <span className="font-display text-3xl font-extrabold">
+              <span className="text-2xl font-semibold tracking-tight">
                 {title}
               </span>
               <span className="text-sm text-dim">{list.length}</span>

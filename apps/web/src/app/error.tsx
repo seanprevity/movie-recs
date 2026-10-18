@@ -15,7 +15,7 @@ export default function AppError({
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-44 pb-24 sm:px-6">
-      <h1 className="font-display text-5xl leading-[0.95] font-extrabold sm:text-7xl">
+      <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
         This page didn’t load
       </h1>
       <p className="mt-6 max-w-[55ch] text-lg text-screen/85">
