@@ -49,7 +49,7 @@ const TermFilter = ({ kind, label, value, onChange }: TermFilterProps) => {
     return (
       <div className="grid gap-1.5 text-xs text-dim">
         {label}
-        <span className="flex h-10 min-w-0 items-center justify-between gap-2 rounded-md border border-tungsten/60 bg-panel pr-1 pl-3 text-sm text-screen">
+        <span className="flex h-10 min-w-0 items-center justify-between gap-2 rounded-md border border-screen/40 bg-panel pr-1 pl-3 text-sm text-screen">
           <span className="truncate">{value}</span>
           <button
             type="button"
@@ -93,7 +93,7 @@ const TermFilter = ({ kind, label, value, onChange }: TermFilterProps) => {
         aria-expanded={showList}
         aria-controls={listId}
         aria-autocomplete="list"
-        className="h-10 w-full min-w-0 rounded-md border border-line bg-panel px-3 text-sm text-screen placeholder:text-dim/70 hover:border-dim focus:border-tungsten focus:outline-none"
+        className="h-10 w-full min-w-0 rounded-md border border-line bg-panel px-3 text-sm text-screen placeholder:text-dim/70 hover:border-dim focus:border-screen/70 focus:outline-none"
       />
 
       {showList && (

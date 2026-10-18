@@ -264,7 +264,10 @@ function Select({
           aria-labelledby={labelId}
           value={value ?? (noAny ? options?.[0]?.value : "")}
           onChange={(e) => onChange(e.target.value)}
-          className={`h-10 w-full min-w-0 appearance-none rounded-md border bg-panel pr-9 pl-3 text-sm text-screen hover:border-dim hover:cursor-pointer focus:border-tungsten focus:outline-none ${value ? "border-tungsten/60" : "border-line"}`}
+          onPointerDown={(e) => (e.currentTarget.dataset.pointer = "")}
+          onKeyDown={(e) => delete e.currentTarget.dataset.pointer}
+          onBlur={(e) => delete e.currentTarget.dataset.pointer}
+          className={`h-10 w-full min-w-0 appearance-none rounded-md border bg-panel pr-9 pl-3 text-sm text-screen hover:border-dim focus:outline-none focus:not-data-pointer:border-screen/70 hover:cursor-pointer ${value ? "border-screen/40" : "border-line"}`}
         >
           {!noAny && <option value="">Any</option>}
           {options?.map((o) => (
@@ -337,7 +340,7 @@ function Pagination({
           onKeyDown={(e) => e.key === "Enter" && jump()}
           onBlur={jump}
           aria-label={`Page number, 1 to ${last}`}
-          className="h-9 w-14 rounded-md border border-line bg-panel text-center text-screen hover:border-dim focus:border-tungsten focus:outline-none"
+          className="h-9 w-14 rounded-md border border-line bg-panel text-center text-screen hover:border-dim focus:border-screen/70 focus:outline-none"
         />
         of {last.toLocaleString("en-US")}
       </div>
