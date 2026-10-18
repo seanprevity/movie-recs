@@ -76,9 +76,6 @@ export function SearchBox() {
   // only show the list while there's something typed, so it disappears as soon as the input is cleared
   const showList = open && text.trim().length >= 1 && results !== undefined;
 
-  // A new result list starts with nothing highlighted
-  useEffect(() => setActive(-1), [debounced, mode]);
-
   function clear() {
     setText("");
     setDebounced("");
@@ -87,6 +84,7 @@ export function SearchBox() {
 
   function switchMode(next: Mode) {
     setMode(next);
+    setActive(-1);
     setOpen(true);
   }
 
@@ -120,6 +118,7 @@ export function SearchBox() {
           value={text}
           onChange={(e) => {
             setText(e.target.value);
+            setActive(-1);
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
@@ -169,7 +168,7 @@ export function SearchBox() {
         >
           {results.length === 0 && (
             <li className="px-4 py-2 text-sm text-dim">
-              No {mode} match "{text.trim()}"
+              No {mode} match “{text.trim()}”
             </li>
           )}
           {results.map((r, i) => (

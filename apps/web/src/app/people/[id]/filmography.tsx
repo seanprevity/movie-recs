@@ -49,7 +49,7 @@ export function Filmography({ credits }: { credits: PersonCredit[] }) {
     sortParam && sortParam in SORTS ? (sortParam as SortKey) : "popular";
 
   function setSort(next: SortKey) {
-    // replace, not push: changing the order isn't a new page to go back through
+    // replace, not push: changing the order isn’t a new page to go back through
     router.replace(next === "popular" ? pathname : `${pathname}?sort=${next}`, {
       scroll: false,
     });

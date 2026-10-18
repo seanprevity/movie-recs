@@ -3,7 +3,7 @@
 import type { MovieListQuery } from "@movie-recs/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { MovieCard } from "@/components/movie-card";
 import { getFilters, listMovies } from "@/lib/api";
 import TermFilter from "./term-filter";
@@ -190,7 +190,7 @@ const Browse = () => {
       {isPending && <p className="mt-10 text-dim">Loading films…</p>}
       {isError && (
         <p className="mt-10 text-dim">
-          Films didn't load. Refresh the page to try again.
+          Films didn’t load. Refresh the page to try again.
         </p>
       )}
 
@@ -305,16 +305,14 @@ function Pagination({
   onGo: (page: number) => void;
   className?: string;
 }) {
-  const [typed, setTyped] = useState(String(current));
-  // Show the real page again whenever it changes (after Next, Back, or a filter change)
-  useEffect(() => setTyped(String(current)), [current]);
+  // What's being typed into the box; null when not editing, so the box shows the real page
+  const [typed, setTyped] = useState<string | null>(null);
 
   function jump() {
     const n = Math.round(Number(typed));
-    if (!Number.isFinite(n) || typed.trim() === "")
-      return setTyped(String(current));
+    setTyped(null);
+    if (typed === null || typed.trim() === "" || !Number.isFinite(n)) return;
     const page = Math.min(Math.max(n, 1), last);
-    setTyped(String(page));
     if (page !== current) onGo(page);
   }
 
@@ -331,7 +329,7 @@ function Pagination({
         <input
           type="text"
           inputMode="numeric"
-          value={typed}
+          value={typed ?? String(current)}
           onChange={(e) => setTyped(e.target.value.replace(/\D/g, ""))}
           onKeyDown={(e) => e.key === "Enter" && jump()}
           onBlur={jump}

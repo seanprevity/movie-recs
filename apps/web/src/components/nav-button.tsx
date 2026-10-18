@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 /*
  * The pages visited in this tab, one entry per page, oldest first. Changing only the query of a
@@ -36,13 +36,16 @@ export function NavButton() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [previous, setPrevious] = useState<Visit | null>(null);
+  const query = searchParams.toString();
+  const url = query ? `${pathname}?${query}` : pathname;
 
-  useEffect(() => {
-    const query = searchParams.toString();
-    record(pathname, query ? `${pathname}?${query}` : pathname);
+  const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
+  const [previous, setPrevious] = useState<Visit | null>(null);
+  if (recordedUrl !== url) {
+    setRecordedUrl(url);
+    record(pathname, url);
     setPrevious(visits.at(-2) ?? null);
-  }, [pathname, searchParams]);
+  }
 
   if (pathname === "/") return <span />;
 

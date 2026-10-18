@@ -10,6 +10,7 @@ import {
   TermKind,
   termSearchResultsSchema,
 } from "@movie-recs/shared";
+import { notFound } from "next/navigation";
 import { cache } from "react";
 import type { z } from "zod";
 
@@ -22,6 +23,15 @@ export class ApiError extends Error {
   ) {
     super(message);
     this.name = "ApiError";
+  }
+}
+
+export async function orNotFound<T>(request: Promise<T>): Promise<T> {
+  try {
+    return await request;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound();
+    throw error;
   }
 }
 

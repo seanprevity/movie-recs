@@ -64,7 +64,7 @@ const Recommendations = ({
       {isPending && <p className="mt-8 text-dim">Finding films…</p>}
       {isError && (
         <p className="mt-8 text-dim">
-          Recommendations didn't load. Refresh the page to try again.
+          Recommendations didn’t load. Refresh the page to try again.
         </p>
       )}
 

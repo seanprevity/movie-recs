@@ -2,7 +2,7 @@ import type { CreditRow, MovieDetail } from "@movie-recs/shared";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ApiError, getMovie } from "@/lib/api";
+import { getMovie, orNotFound } from "@/lib/api";
 import { tmdbImage } from "@/lib/tmdb";
 import Recommendations from "./recommendations";
 import Link from "next/link";
@@ -14,195 +14,190 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const movieId = Number(id);
   if (!Number.isInteger(movieId) || movieId <= 0) notFound();
-  try {
-    const movie = await getMovie(movieId);
-    const directors = movie.credits.filter((m) => m.role === "Director");
-    const writers = movie.credits.filter((m) => m.role === "Writer");
-    const cast = movie.credits.filter((m) => m.role === "Cast").slice(0, 12);
+  const movie = await orNotFound(getMovie(movieId));
+  const directors = movie.credits.filter((m) => m.role === "Director");
+  const writers = movie.credits.filter((m) => m.role === "Writer");
+  const cast = movie.credits.filter((m) => m.role === "Cast").slice(0, 12);
 
-    const backdrop = tmdbImage(movie.backdropPath, "w1280");
-    const poster = tmdbImage(movie.posterPath, "w500");
-    const rating = ratingOf(movie);
+  const backdrop = tmdbImage(movie.backdropPath, "w1280");
+  const poster = tmdbImage(movie.posterPath, "w500");
+  const rating = ratingOf(movie);
 
-    return (
-      <article>
-        {/* Hero: backdrop fading into the page, poster and title on top */}
-        <header className="relative isolate overflow-hidden">
-          {backdrop && (
-            <Image
-              src={backdrop}
-              alt=""
-              fill
-              priority
-              sizes="100vw"
-              className="-z-20 object-cover object-top opacity-45"
-            />
-          )}
-          <div className="absolute inset-0 -z-10 bg-linear-to-b from-ink/40 via-ink/70 to-ink" />
-
-          <div className="mx-auto grid max-w-6xl items-end gap-8 px-4 pt-28 pb-10 sm:grid-cols-[minmax(0,13rem)_1fr] sm:px-6 sm:pt-44 lg:grid-cols-[minmax(0,15rem)_1fr]">
-            <div className="relative aspect-2/3 w-40 overflow-hidden rounded-md bg-panel shadow-2xl ring-1 ring-line sm:w-full">
-              {poster && (
-                <Image
-                  src={poster}
-                  alt={`${movie.title} poster`}
-                  fill
-                  priority
-                  sizes="15rem"
-                  className="object-cover"
-                />
-              )}
-            </div>
-
-            <div>
-              <h1 className="font-display text-5xl leading-[0.95] font-extrabold text-balance sm:text-7xl lg:text-8xl">
-                {movie.title}
-              </h1>
-              {movie.originalTitle && movie.originalTitle !== movie.title && (
-                <p className="mt-2 text-lg text-dim">{movie.originalTitle}</p>
-              )}
-
-              <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-dim">
-                {movie.releaseYear && (
-                  <span>
-                    {movie.decade ? (
-                      <BrowseLink
-                        param="decade"
-                        value={String(movie.decade)}
-                        label={String(movie.releaseYear)}
-                      />
-                    ) : (
-                      movie.releaseYear
-                    )}
-                  </span>
-                )}
-                {movie.runtimeMinutes && (
-                  <span>{formatRuntime(movie.runtimeMinutes)}</span>
-                )}
-                {movie.genres.length > 0 && (
-                  <span>
-                    <BrowseLinks param="genre" values={movie.genres} />
-                  </span>
-                )}
-              </p>
-
-              {rating && (
-                <p className="mt-5 flex items-baseline gap-2">
-                  <span className="font-display text-4xl font-extrabold text-tungsten">
-                    {rating.value.toFixed(1)}
-                  </span>
-                  <span className="text-sm text-dim">
-                    / 10 on {rating.source}
-                    {rating.votes !== null &&
-                      `, ${rating.votes.toLocaleString("en-US")} votes`}
-                  </span>
-                  {movie.isUnderrated && (
-                    <span className="ml-2 rounded-full border border-tungsten/50 px-2.5 py-0.5 text-xs text-tungsten">
-                      Underrated for its era
-                    </span>
-                  )}
-                </p>
-              )}
-            </div>
-          </div>
-        </header>
-
-        {/* Story and facts */}
-        <div className="mx-auto grid max-w-6xl gap-12 px-4 pb-16 sm:px-6 lg:grid-cols-[1fr_20rem]">
-          <section>
-            {movie.tagline && (
-              <p className="font-display text-2xl font-semibold text-screen/90">
-                {movie.tagline}
-              </p>
-            )}
-            {movie.overview ? (
-              <p className="mt-4 max-w-[65ch] text-lg leading-relaxed text-screen/85">
-                {movie.overview}
-              </p>
-            ) : (
-              <p className="mt-4 text-dim">No synopsis available.</p>
-            )}
-            {movie.keywords.length > 0 && (
-              <ul
-                aria-label="Keywords"
-                className="mt-8 flex max-w-[65ch] flex-wrap gap-2"
-              >
-                {movie.keywords.slice(0, 12).map((keyword) => (
-                  <li key={keyword}>
-                    <Link
-                      href={`/movies?keyword=${encodeURIComponent(keyword)}`}
-                      className="inline-block rounded-full border border-line px-3 py-1 text-xs text-dim hover:border-tungsten hover:text-tungsten"
-                    >
-                      {keyword}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <dl className="grid content-start gap-5 text-sm">
-            <Fact label="Directed by" people={directors} />
-            <Fact label="Written by" people={writers} />
-            {movie.subgenres.length > 0 && (
-              <div>
-                <dt className="text-dim">Also described as</dt>
-                <dd className="mt-1 text-screen">
-                  <BrowseLinks param="subgenre" values={movie.subgenres} />
-                </dd>
-              </div>
-            )}
-            {movie.companies.length > 0 && (
-              <div>
-                <dt className="text-dim">
-                  {movie.companies.length === 1 ? "Studio" : "Studios"}
-                </dt>
-                <dd className="mt-1 text-screen">
-                  <BrowseLinks
-                    param="company"
-                    values={movie.companies.slice(0, 3)}
-                  />
-                </dd>
-              </div>
-            )}
-          </dl>
-        </div>
-
-        {/* Cast: photo, actor and character for each of the top-billed actors */}
-        {cast.length > 0 && (
-          <section
-            aria-labelledby="cast-heading"
-            className="border-y border-line bg-panel/40 py-14"
-          >
-            <div className="mx-auto max-w-6xl px-4 sm:px-6">
-              <h2
-                id="cast-heading"
-                className="font-display text-3xl font-extrabold"
-              >
-                Cast
-              </h2>
-              <ul className="mt-8 grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-4 sm:gap-y-8 lg:grid-cols-6">
-                {cast.map((person) => (
-                  <li key={person.personId}>
-                    <CastMember person={person} />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </section>
+  return (
+    <article>
+      {/* Hero: backdrop fading into the page, poster and title on top */}
+      <header className="relative isolate overflow-hidden">
+        {backdrop && (
+          <Image
+            src={backdrop}
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="-z-20 object-cover object-top opacity-45"
+          />
         )}
+        <div className="absolute inset-0 -z-10 bg-linear-to-b from-ink/40 via-ink/70 to-ink" />
 
-        <Recommendations
-          movieId={movie.id}
-          releaseYear={movie.releaseYear}
-          directorNames={directors.map((d) => d.name)}
-        />
-      </article>
-    );
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) notFound();
-    else throw error;
-  }
+        <div className="mx-auto grid max-w-6xl items-end gap-8 px-4 pt-28 pb-10 sm:grid-cols-[minmax(0,13rem)_1fr] sm:px-6 sm:pt-44 lg:grid-cols-[minmax(0,15rem)_1fr]">
+          <div className="relative aspect-2/3 w-40 overflow-hidden rounded-md bg-panel shadow-2xl ring-1 ring-line sm:w-full">
+            {poster && (
+              <Image
+                src={poster}
+                alt={`${movie.title} poster`}
+                fill
+                priority
+                sizes="15rem"
+                className="object-cover"
+              />
+            )}
+          </div>
+
+          <div>
+            <h1 className="font-display text-5xl leading-[0.95] font-extrabold text-balance sm:text-7xl lg:text-8xl">
+              {movie.title}
+            </h1>
+            {movie.originalTitle && movie.originalTitle !== movie.title && (
+              <p className="mt-2 text-lg text-dim">{movie.originalTitle}</p>
+            )}
+
+            <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-dim">
+              {movie.releaseYear && (
+                <span>
+                  {movie.decade ? (
+                    <BrowseLink
+                      param="decade"
+                      value={String(movie.decade)}
+                      label={String(movie.releaseYear)}
+                    />
+                  ) : (
+                    movie.releaseYear
+                  )}
+                </span>
+              )}
+              {movie.runtimeMinutes && (
+                <span>{formatRuntime(movie.runtimeMinutes)}</span>
+              )}
+              {movie.genres.length > 0 && (
+                <span>
+                  <BrowseLinks param="genre" values={movie.genres} />
+                </span>
+              )}
+            </p>
+
+            {rating && (
+              <p className="mt-5 flex items-baseline gap-2">
+                <span className="font-display text-4xl font-extrabold text-tungsten">
+                  {rating.value.toFixed(1)}
+                </span>
+                <span className="text-sm text-dim">
+                  / 10 on {rating.source}
+                  {rating.votes !== null &&
+                    `, ${rating.votes.toLocaleString("en-US")} votes`}
+                </span>
+                {movie.isUnderrated && (
+                  <span className="ml-2 rounded-full border border-tungsten/50 px-2.5 py-0.5 text-xs text-tungsten">
+                    Underrated for its era
+                  </span>
+                )}
+              </p>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Story and facts */}
+      <div className="mx-auto grid max-w-6xl gap-12 px-4 pb-16 sm:px-6 lg:grid-cols-[1fr_20rem]">
+        <section>
+          {movie.tagline && (
+            <p className="font-display text-2xl font-semibold text-screen/90">
+              {movie.tagline}
+            </p>
+          )}
+          {movie.overview ? (
+            <p className="mt-4 max-w-[65ch] text-lg leading-relaxed text-screen/85">
+              {movie.overview}
+            </p>
+          ) : (
+            <p className="mt-4 text-dim">No synopsis available.</p>
+          )}
+          {movie.keywords.length > 0 && (
+            <ul
+              aria-label="Keywords"
+              className="mt-8 flex max-w-[65ch] flex-wrap gap-2"
+            >
+              {movie.keywords.slice(0, 12).map((keyword) => (
+                <li key={keyword}>
+                  <Link
+                    href={`/movies?keyword=${encodeURIComponent(keyword)}`}
+                    className="inline-block rounded-full border border-line px-3 py-1 text-xs text-dim hover:border-tungsten hover:text-tungsten"
+                  >
+                    {keyword}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <dl className="grid content-start gap-5 text-sm">
+          <Fact label="Directed by" people={directors} />
+          <Fact label="Written by" people={writers} />
+          {movie.subgenres.length > 0 && (
+            <div>
+              <dt className="text-dim">Also described as</dt>
+              <dd className="mt-1 text-screen">
+                <BrowseLinks param="subgenre" values={movie.subgenres} />
+              </dd>
+            </div>
+          )}
+          {movie.companies.length > 0 && (
+            <div>
+              <dt className="text-dim">
+                {movie.companies.length === 1 ? "Studio" : "Studios"}
+              </dt>
+              <dd className="mt-1 text-screen">
+                <BrowseLinks
+                  param="company"
+                  values={movie.companies.slice(0, 3)}
+                />
+              </dd>
+            </div>
+          )}
+        </dl>
+      </div>
+
+      {/* Cast: photo, actor and character for each of the top-billed actors */}
+      {cast.length > 0 && (
+        <section
+          aria-labelledby="cast-heading"
+          className="border-y border-line bg-panel/40 py-14"
+        >
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <h2
+              id="cast-heading"
+              className="font-display text-3xl font-extrabold"
+            >
+              Cast
+            </h2>
+            <ul className="mt-8 grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-4 sm:gap-y-8 lg:grid-cols-6">
+              {cast.map((person) => (
+                <li key={person.personId}>
+                  <CastMember person={person} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      <Recommendations
+        movieId={movie.id}
+        releaseYear={movie.releaseYear}
+        directorNames={directors.map((d) => d.name)}
+      />
+    </article>
+  );
 }
 
 /** One actor: photo (or initials), name, and the character they played. Links to their page. */

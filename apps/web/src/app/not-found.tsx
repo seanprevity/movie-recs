@@ -7,7 +7,7 @@ export default function NotFound() {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-44 pb-24 sm:px-6">
       <h1 className="font-display text-5xl leading-[0.95] font-extrabold sm:text-7xl">
-        This page doesn't exist
+        This page doesn’t exist
       </h1>
       <p className="mt-6 max-w-[55ch] text-lg text-screen/85">
         The address may be mistyped, or the page was moved. Search for a film

@@ -17,10 +17,10 @@ export default function MovieError({
   return (
     <div className="mx-auto max-w-6xl px-4 pt-44 pb-24 sm:px-6">
       <h1 className="font-display text-5xl leading-[0.95] font-extrabold sm:text-7xl">
-        This film didn't load
+        This film didn’t load
       </h1>
       <p className="mt-6 max-w-[55ch] text-lg text-screen/85">
-        The film server didn't answer. Try again, and if it keeps happening,
+        The film server didn’t answer. Try again, and if it keeps happening,
         come back in a few minutes.
       </p>
       <div className="mt-8 flex flex-wrap items-center gap-4">
