@@ -35,8 +35,10 @@ export function buildApp({
   corsOrigin,
   internalKey,
 }: AppOptions) {
-  // trustProxy: true
-  const app = fastify({ logger }).withTypeProvider<ZodTypeProvider>();
+  const app = fastify({
+    logger,
+    trustProxy: true,
+  }).withTypeProvider<ZodTypeProvider>();
 
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);

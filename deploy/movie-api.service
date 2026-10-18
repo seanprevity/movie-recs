@@ -1,0 +1,18 @@
+# Keeps the API running: starts it on boot and restarts it if it crashes.
+# Install: sudo cp deploy/movie-api.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now movie-api
+[Unit]
+Description=Movie Recs API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/movie-recs/apps/api
+EnvironmentFile=/home/ubuntu/movie-recs/apps/api/.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node dist/server.js
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
