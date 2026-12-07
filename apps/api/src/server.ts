@@ -1,6 +1,7 @@
 import { buildApp } from "./app.js";
 import { env } from "./config/env.js";
 import { sql } from "./db/client.js";
+import { embedQuery } from "./lib/embedder.js";
 
 const app = buildApp({
   sql,
@@ -27,6 +28,12 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
     process.exit(0);
   });
 }
+
+// Load the description-search model now, so the first visitor to use it doesn't wait for it.
+// Not awaited: the server starts taking requests while it loads.
+embedQuery("warm up").catch((error) =>
+  app.log.error(error, "couldn't load the embedding model"),
+);
 
 try {
   await app.listen({ port: env.PORT, host: "0.0.0.0" });

@@ -121,12 +121,20 @@ function Intro({ posters = [] }: { posters?: MovieSummary[] }) {
           and studio, find the ones rated higher than their era usually gets,
           and see what to watch after each one.
         </p>
-        <Link
-          href="/movies"
-          className="mt-8 inline-block rounded-full bg-tungsten px-6 py-3 text-sm font-semibold text-ink hover:bg-tungsten/90"
-        >
-          Browse all films
-        </Link>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link
+            href="/movies"
+            className="inline-block rounded-full bg-tungsten px-6 py-3 text-sm font-semibold text-ink hover:bg-tungsten/90"
+          >
+            Browse all films
+          </Link>
+          <Link
+            href="/discover"
+            className="inline-block rounded-full border border-screen/40 bg-ink/40 px-6 py-3 text-sm font-semibold text-screen backdrop-blur hover:border-screen"
+          >
+            Describe a film
+          </Link>
+        </div>
       </div>
     </section>
   );

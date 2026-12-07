@@ -161,45 +161,59 @@ export function SearchBox() {
       </div>
 
       {showList && (
-        <ul
-          id={listId}
-          role="listbox"
-          className="absolute right-0 left-0 z-30 mt-2 max-h-96 overflow-y-auto rounded-lg border border-line bg-panel py-1 shadow-2xl"
-        >
-          {results.length === 0 && (
-            <li className="px-4 py-2 text-sm text-dim">
-              No {mode} match “{text.trim()}”
-            </li>
-          )}
-          {results.map((r, i) => (
-            <li
-              key={r.key}
-              id={`${listId}-${i}`}
-              role="option"
-              aria-selected={i === active}
-            >
-              <Link
-                href={r.href}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={clear}
-                onMouseEnter={() => setActive(i)}
-                className={`flex items-center gap-3 px-3 py-1.5 text-sm ${i === active ? "bg-line" : ""}`}
+        <div className="absolute right-0 left-0 z-30 mt-2 overflow-hidden rounded-lg border border-line bg-panel shadow-2xl">
+          <ul
+            id={listId}
+            role="listbox"
+            className="max-h-96 overflow-y-auto py-1"
+          >
+            {results.length === 0 && (
+              <li className="px-4 py-2 text-sm text-dim">
+                No {mode} match “{text.trim()}”
+              </li>
+            )}
+            {results.map((r, i) => (
+              <li
+                key={r.key}
+                id={`${listId}-${i}`}
+                role="option"
+                aria-selected={i === active}
               >
-                <Thumb
-                  photo={r.photo}
-                  title={r.title}
-                  round={mode === "people"}
-                />
-                <span className="min-w-0 flex-1 truncate text-screen">
-                  {r.title}
-                </span>
-                {r.detail && (
-                  <span className="shrink-0 text-dim">{r.detail}</span>
-                )}
-              </Link>
-            </li>
-          ))}
-        </ul>
+                <Link
+                  href={r.href}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={clear}
+                  onMouseEnter={() => setActive(i)}
+                  className={`flex items-center gap-3 px-3 py-1.5 text-sm ${i === active ? "bg-line" : ""}`}
+                >
+                  <Thumb
+                    photo={r.photo}
+                    title={r.title}
+                    round={mode === "people"}
+                  />
+                  <span className="min-w-0 flex-1 truncate text-screen">
+                    {r.title}
+                  </span>
+                  {r.detail && (
+                    <span className="shrink-0 text-dim">{r.detail}</span>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          {/* Not finding it by title? Search the same words as a description instead */}
+          {mode === "films" && text.trim().length >= 3 && (
+            <Link
+              href={`/discover?q=${encodeURIComponent(text.trim())}`}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={clear}
+              className="block border-t border-line px-4 py-2 text-sm text-dim hover:bg-line hover:text-screen"
+            >
+              Search by description: “{text.trim()}” →
+            </Link>
+          )}
+        </div>
       )}
     </div>
   );

@@ -1,7 +1,9 @@
 import type { Sql } from "postgres";
 import { movieSchema, type MovieRow } from "../../db/schemas.js";
 import {
+  embeddingMatchSchema,
   keywordCountSchema,
+  type EmbeddingMatch,
   movieSummarySchema,
   similarCandidateSchema,
   type MovieList,
@@ -99,6 +101,26 @@ export function createMoviesRepository(sql: Sql) {
                   AND name = ANY(${names})`;
       const parsed = z.array(keywordCountSchema).parse(rows);
       return new Map(parsed.map((row) => [row.name, row.filmCount]));
+    },
+
+    // Films whose embedding is closest to the given one, closest first. <=> is cosine distance,
+    // so 1 - distance is the similarity. Uses the HNSW index on movies.embedding
+    async findByEmbedding(
+      vector: number[],
+      limit: number,
+    ): Promise<EmbeddingMatch[]> {
+      const vec = JSON.stringify(vector);
+
+      const rows = await sql`
+               SELECT ${summaryCols},
+                      1 - (movies.embedding OPERATOR(extensions.<=>) ${vec}::extensions.vector) AS similarity
+                 FROM movies
+                WHERE NOT movies.is_hidden
+                  AND movies.embedding IS NOT NULL
+                ORDER BY movies.embedding OPERATOR(extensions.<=>) ${vec}::extensions.vector
+                LIMIT ${limit}`;
+
+      return z.array(embeddingMatchSchema).parse(rows);
     },
 
     async findSearch(q: string, limit: number): Promise<MovieSummary[]> {

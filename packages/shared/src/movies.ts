@@ -138,6 +138,19 @@ export const searchQuerySchema = z.object({
 
 export const searchResultsSchema = z.array(movieSummarySchema);
 
+// Search by description: "lonely robot in space"
+export const discoverQuerySchema = z.object({
+  q: z.string().trim().min(3).max(200),
+  limit: z.coerce.number().int().min(1).max(48).default(24),
+});
+
+export const discoverResultsSchema = z.array(movieSummarySchema);
+
+// A film found by embedding, with how close it is to the description (cosine similarity, 0-1)
+export const embeddingMatchSchema = movieSummarySchema.extend({
+  similarity: z.number(),
+});
+
 export type MovieParams = z.infer<typeof movieParamsSchema>;
 export type MovieDetail = z.infer<typeof movieDetailSchema>;
 export type MovieSummary = z.infer<typeof movieSummarySchema>;
@@ -147,5 +160,8 @@ export type SimilarMovie = z.infer<typeof similarMovieSchema>;
 export type SimilarCandidate = z.infer<typeof similarCandidateSchema>;
 export type KeywordCount = z.infer<typeof keywordCountSchema>;
 export type SearchResults = z.infer<typeof searchResultsSchema>;
+export type DiscoverQuery = z.infer<typeof discoverQuerySchema>;
+export type DiscoverResults = z.infer<typeof discoverResultsSchema>;
+export type EmbeddingMatch = z.infer<typeof embeddingMatchSchema>;
 export type MovieListQuery = z.infer<typeof movieListQuerySchema>;
 export type MovieList = z.infer<typeof movieListSchema>;

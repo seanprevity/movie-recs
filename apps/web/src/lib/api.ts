@@ -1,4 +1,5 @@
 import {
+  discoverResultsSchema,
   filtersSchema,
   movieDetailSchema,
   type MovieListQuery,
@@ -64,6 +65,14 @@ export function searchMovies(q: string, limit = 10) {
   return apiGet(
     `/movies/search?q=${encodeURIComponent(q)}&limit=${limit}`,
     searchResultsSchema,
+  );
+}
+
+// films matching a description ("lonely robot in space"), best first
+export function discoverMovies(q: string, limit = 24) {
+  return apiGet(
+    `/movies/discover?q=${encodeURIComponent(q)}&limit=${limit}`,
+    discoverResultsSchema,
   );
 }
 

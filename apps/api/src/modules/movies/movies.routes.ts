@@ -1,6 +1,8 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import type { MoviesService } from "./movies.service.js";
 import {
+  discoverQuerySchema,
+  discoverResultsSchema,
   errorSchema,
   movieDetailSchema,
   movieListQuerySchema,
@@ -74,6 +76,22 @@ export const moviesRoutes: FastifyPluginAsyncZod<MoviesRoutesOptions> = async (
         request.query.limit,
       );
       return search;
+    },
+  );
+
+  app.get(
+    "/discover",
+    {
+      config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
+      schema: {
+        querystring: discoverQuerySchema,
+        response: {
+          200: discoverResultsSchema,
+        },
+      },
+    },
+    async (request) => {
+      return service.getDiscover(request.query.q, request.query.limit);
     },
   );
 

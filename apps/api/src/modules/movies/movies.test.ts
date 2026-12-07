@@ -3,6 +3,7 @@ import { buildApp } from "../../app.js";
 import { sql } from "../../db/client.js";
 import postgres from "postgres";
 import {
+  discoverResultsSchema,
   movieDetailSchema,
   movieListSchema,
   recommendationsSchema,
@@ -438,5 +439,49 @@ describe("GET /movies", () => {
     for (const runtime of runtimes) {
       expect(runtime).toBeGreaterThanOrEqual(150);
     }
+  });
+});
+
+describe("GET /movies/discover", () => {
+  it(
+    "finds heist films from a description",
+    async () => {
+      const response = await app.inject({
+        method: "GET",
+        url: `/movies/discover?q=${encodeURIComponent("a crew plans one last heist")}`,
+      });
+
+      expect(response.statusCode).toBe(200);
+      const body = discoverResultsSchema.parse(response.json());
+      expect(body).toHaveLength(24);
+
+      // The response has no tags, so look them up
+      const ids = body.map((m) => m.id);
+      const heists = await sql`
+        SELECT id FROM movies
+         WHERE id = ANY(${ids})
+           AND ('heist' = ANY(subgenres) OR 'heist' = ANY(keywords))`;
+      expect(heists.length).toBeGreaterThan(0);
+    },
+    60_000, // the first request loads the model
+  );
+
+  it("respects limit", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies/discover?q=lonely+robot+in+space&limit=5",
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(discoverResultsSchema.parse(response.json())).toHaveLength(5);
+  });
+
+  it.each(["", "ab", "  a  "])("returns 400 for too short q %j", async (q) => {
+    const response = await app.inject({
+      method: "GET",
+      url: `/movies/discover?q=${encodeURIComponent(q)}`,
+    });
+
+    expect(response.statusCode).toBe(400);
   });
 });
