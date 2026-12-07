@@ -107,6 +107,24 @@ describe("GET /movies/:id/recommendations", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it("says what each similar film shares with The Dark Knight", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movies/155/recommendations",
+    });
+    const body = recommendationsSchema.parse(response.json());
+
+    for (const { reasons } of body.similar) {
+      expect(reasons.people.length).toBeLessThanOrEqual(2);
+      expect(reasons.subgenres.length).toBeLessThanOrEqual(3);
+      expect(reasons.keywords.length).toBeLessThanOrEqual(3);
+      const specific =
+        reasons.people.length + reasons.subgenres.length + reasons.keywords.length;
+      if (specific > 0) expect(reasons.genres).toEqual([]);
+    }
+    expect(body.similar.some((m) => m.reasons.people.length > 0)).toBe(true);
+  });
+
   it("returns 404 when no film has that id", async () => {
     const response = await app.inject({
       method: "GET",

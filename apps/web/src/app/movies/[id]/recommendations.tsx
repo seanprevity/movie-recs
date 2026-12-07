@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { MovieRow } from "@/components/movie-row";
 import { getRecommendations } from "@/lib/api";
+import { formatReasons } from "@/lib/reasons";
 
 type RecommendationsProps = {
   movieId: number;
@@ -37,7 +38,11 @@ const Recommendations = ({ movieId, directorNames }: RecommendationsProps) => {
             <MovieRow title="Related films" movies={data.collection.movies} />
           )}
           {data.similar.length > 0 && (
-            <MovieRow title="Similar films" movies={data.similar} />
+            <MovieRow
+              title="Similar films"
+              movies={data.similar}
+              caption={(movie) => formatReasons(movie.reasons)}
+            />
           )}
           {data.director.length > 0 && (
             <MovieRow

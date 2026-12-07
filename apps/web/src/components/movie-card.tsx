@@ -3,8 +3,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { tmdbImage } from "@/lib/tmdb";
 
-/** A poster with title, year and rating, linking to the film's page. Used in rows and grids. */
-export function MovieCard({ movie }: { movie: MovieSummary }) {
+/**
+ * A poster with title, year and rating, linking to the film's page. Used in rows and grids.
+ * caption is an optional extra line, e.g. what a recommended film shares with the one being viewed.
+ */
+export function MovieCard({
+  movie,
+  caption,
+}: {
+  movie: MovieSummary;
+  caption?: string;
+}) {
   const poster = tmdbImage(movie.posterPath, "w342");
 
   return (
@@ -39,6 +48,11 @@ export function MovieCard({ movie }: { movie: MovieSummary }) {
           <span className="text-screen"> &nbsp;Underrated</span>
         )}
       </p>
+      {caption && (
+        <p title={caption} className="mt-1 line-clamp-2 text-xs text-dim">
+          {caption}
+        </p>
+      )}
     </Link>
   );
 }

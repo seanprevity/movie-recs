@@ -63,13 +63,36 @@ export const movieDetailSchema = movieSchema
   })
   .extend({ credits: z.array(creditSchema) });
 
+export const recommendationReasonsSchema = z.object({
+  people: z.array(z.string()),
+  subgenres: z.array(z.string()),
+  keywords: z.array(z.string()),
+  genres: z.array(z.string()),
+});
+
+export const similarMovieSchema = movieSummarySchema.extend({
+  reasons: recommendationReasonsSchema,
+});
+
+// A similar film before its reasons are worked out: the summary plus the tags to compare
+export const similarCandidateSchema = movieSummarySchema.extend({
+  subgenres: z.array(z.string()),
+  keywords: z.array(z.string()),
+});
+
+// How many films have a keyword (from tag_counts)
+export const keywordCountSchema = z.object({
+  name: z.string(),
+  filmCount: z.number().int(),
+});
+
 export const recommendationsSchema = z.object({
   collection: z.object({
     name: z.string().nullable(),
     movies: z.array(movieSummarySchema),
   }),
   director: z.array(movieSummarySchema),
-  similar: z.array(movieSummarySchema),
+  similar: z.array(similarMovieSchema),
 });
 
 export const movieListQuerySchema = z
@@ -119,6 +142,10 @@ export type MovieParams = z.infer<typeof movieParamsSchema>;
 export type MovieDetail = z.infer<typeof movieDetailSchema>;
 export type MovieSummary = z.infer<typeof movieSummarySchema>;
 export type Recommendations = z.infer<typeof recommendationsSchema>;
+export type RecommendationReasons = z.infer<typeof recommendationReasonsSchema>;
+export type SimilarMovie = z.infer<typeof similarMovieSchema>;
+export type SimilarCandidate = z.infer<typeof similarCandidateSchema>;
+export type KeywordCount = z.infer<typeof keywordCountSchema>;
 export type SearchResults = z.infer<typeof searchResultsSchema>;
 export type MovieListQuery = z.infer<typeof movieListQuerySchema>;
 export type MovieList = z.infer<typeof movieListSchema>;

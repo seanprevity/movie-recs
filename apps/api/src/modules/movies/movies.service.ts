@@ -1,5 +1,6 @@
 import type { CreditsRepository } from "../credits/credits.repository.js";
 import type { MoviesRepository } from "./movies.repository.js";
+import { explainMatch } from "./reasons.js";
 import type {
   MovieDetail,
   MovieList,
@@ -25,17 +26,35 @@ export function createMoviesService(
     async getRecommendations(id: number): Promise<Recommendations | null> {
       const movie = await movies.findById(id);
       if (!movie) return null;
-      const [collection, byDirector, bySimilar] = await Promise.all([
-        movie.collectionId !== null
-          ? movies.findCollection(movie.collectionId, id)
-          : Promise.resolve([]),
-        movies.findByDirectors(id),
-        movies.findSimilar(id),
-      ]);
+
+      const [collection, byDirector, bySimilar, people, keywordCounts] =
+        await Promise.all([
+          movie.collectionId !== null
+            ? movies.findCollection(movie.collectionId, id)
+            : Promise.resolve([]),
+          movies.findByDirectors(id),
+          movies.findSimilar(id),
+          credits.findPeopleOfFilmAndSimilar(id),
+          movies.findKeywordCounts(movie.keywords),
+        ]);
+
       const seen = new Set(collection.map((m) => m.id));
       const director = byDirector.filter((m) => !seen.has(m.id));
       director.forEach((m) => seen.add(m.id));
-      const similar = bySimilar.filter((m) => !seen.has(m.id));
+
+      const candidates = bySimilar.filter((m) => !seen.has(m.id));
+      const sourcePeople = people.filter((p) => p.movieId === id);
+
+      const similar = candidates.map(({ subgenres, keywords, ...summary }) => ({
+        ...summary,
+        reasons: explainMatch({
+          source: movie,
+          film: { genres: summary.genres, subgenres, keywords },
+          sourcePeople,
+          filmPeople: people.filter((p) => p.movieId === summary.id),
+          keywordCounts,
+        }),
+      }));
 
       return {
         collection: { name: movie.collectionName, movies: collection },

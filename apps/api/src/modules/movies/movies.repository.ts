@@ -1,10 +1,13 @@
 import type { Sql } from "postgres";
 import { movieSchema, type MovieRow } from "../../db/schemas.js";
 import {
+  keywordCountSchema,
   movieSummarySchema,
+  similarCandidateSchema,
   type MovieList,
   type MovieListQuery,
   type MovieSummary,
+  type SimilarCandidate,
 } from "@movie-recs/shared";
 import { z } from "zod";
 import { KEEP_SIMILARITY, searchPattern } from "../../db/like.js";
@@ -73,16 +76,29 @@ export function createMoviesRepository(sql: Sql) {
       return z.array(movieSummarySchema).parse(rows);
     },
 
-    async findSimilar(id: number): Promise<MovieSummary[]> {
+    // subgenres and keywords come along so the service can say what each film shares with this one
+    async findSimilar(id: number): Promise<SimilarCandidate[]> {
       const rows = await sql`
-               SELECT ${summaryCols}
+               SELECT ${summaryCols}, movies.subgenres, movies.keywords
                  FROM movie_similarities
                  JOIN movies on movies.id = movie_similarities.similar_movie_id
                 WHERE movie_similarities.movie_id = ${id}
                   AND movie_similarities.signal = 'similar'
                   AND NOT movies.is_hidden
                 ORDER BY movie_similarities.score DESC`;
-      return z.array(movieSummarySchema).parse(rows);
+      return z.array(similarCandidateSchema).parse(rows);
+    },
+
+    // How many films have each keyword, so rare shared keywords can be shown first
+    async findKeywordCounts(names: string[]): Promise<Map<string, number>> {
+      if (names.length === 0) return new Map();
+      const rows = await sql`
+               SELECT name, film_count
+                 FROM tag_counts
+                WHERE kind = 'keyword'
+                  AND name = ANY(${names})`;
+      const parsed = z.array(keywordCountSchema).parse(rows);
+      return new Map(parsed.map((row) => [row.name, row.filmCount]));
     },
 
     async findSearch(q: string, limit: number): Promise<MovieSummary[]> {

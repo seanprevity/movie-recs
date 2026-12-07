@@ -2,14 +2,17 @@ import type { MovieSummary } from "@movie-recs/shared";
 import Link from "next/link";
 import { MovieCard } from "@/components/movie-card";
 
-export function MovieRow({
+export function MovieRow<T extends MovieSummary>({
   title,
   movies,
   href,
+  caption,
 }: {
   title: string;
-  movies: MovieSummary[];
+  movies: T[];
   href?: string;
+  /** An extra line under each poster, e.g. why the film was recommended */
+  caption?: (movie: T) => string | undefined;
 }) {
   return (
     <div>
@@ -27,7 +30,7 @@ export function MovieRow({
       <ul className="mt-4 -mx-4 flex snap-x gap-4 scroll-px-4 overflow-x-auto px-4 pb-3 sm:-mx-6 sm:scroll-px-6 sm:px-6">
         {movies.map((movie) => (
           <li key={movie.id} className="w-36 shrink-0 snap-start sm:w-40">
-            <MovieCard movie={movie} />
+            <MovieCard movie={movie} caption={caption?.(movie)} />
           </li>
         ))}
       </ul>
