@@ -39,7 +39,7 @@ export default function RootLayout({
       <body className="flex min-h-dvh flex-col">
         <Providers>
           <SiteHeader>
-            <div className="flex min-w-0 items-center gap-3 sm:gap-5">
+            <div className="flex shrink-0 items-center gap-3 sm:gap-5">
               <Link
                 href="/"
                 aria-label="Movie Recs home"

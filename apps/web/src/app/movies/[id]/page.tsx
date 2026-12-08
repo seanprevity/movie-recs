@@ -6,8 +6,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getMovie, orNotFound } from "@/lib/api";
-import { initials } from "@/lib/names";
+import { capitalizeWords, initials } from "@/lib/names";
 import { tmdbImage } from "@/lib/tmdb";
+import { ScrollRow } from "@/components/scroll-row";
 import Recommendations from "./recommendations";
 
 async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
@@ -35,13 +36,15 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
             fill
             priority
             sizes="100vw"
-            className="-z-20 object-cover object-top opacity-45"
+            className="-z-20 object-cover object-[center_25%] opacity-80"
           />
         )}
-        <div className="absolute inset-0 -z-10 bg-linear-to-b from-ink/40 via-ink/70 to-ink" />
+        {/* Darken the left, where the poster and title sit, and fade the bottom into the page */}
+        <div className="absolute inset-0 -z-10 bg-linear-to-r from-ink via-ink/60 to-ink/10" />
+        <div className="absolute inset-0 -z-10 bg-linear-to-t from-ink via-ink/40 to-ink/60" />
 
-        <div className="mx-auto grid max-w-6xl items-end gap-8 px-4 pt-28 pb-10 sm:grid-cols-[minmax(0,13rem)_1fr] sm:px-6 sm:pt-44 lg:grid-cols-[minmax(0,15rem)_1fr]">
-          <div className="relative aspect-2/3 w-40 overflow-hidden rounded-md bg-panel shadow-2xl ring-1 ring-line sm:w-full">
+        <div className="mx-auto grid max-w-6xl items-end gap-8 px-4 pt-32 pb-12 sm:grid-cols-[minmax(0,13rem)_1fr] sm:gap-10 sm:px-6 sm:pt-56 lg:grid-cols-[minmax(0,15rem)_1fr]">
+          <div className="relative aspect-2/3 w-40 overflow-hidden rounded-md bg-panel shadow-2xl shadow-black/60 ring-1 ring-white/10 sm:w-full">
             {poster && (
               <Image
                 src={poster}
@@ -55,15 +58,17 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
           </div>
 
           <div>
-            <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl">
+            <h1 className="font-display text-5xl leading-[1.02] font-semibold tracking-tight text-balance sm:text-6xl">
               {movie.title}
             </h1>
             {movie.originalTitle && movie.originalTitle !== movie.title && (
-              <p className="mt-2 text-lg text-dim">{movie.originalTitle}</p>
+              <p className="mt-2 font-display text-xl text-dim italic">
+                {movie.originalTitle}
+              </p>
             )}
 
             {/* Year, runtime and director on one line, split by dots: "1995 · 2 h 50 min · Directed by Michael Mann" */}
-            <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-dim">
+            <p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-screen/80">
               {[
                 movie.releaseYear && (
                   <span key="year">
@@ -83,47 +88,71 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
                     {formatRuntime(movie.runtimeMinutes)}
                   </span>
                 ),
-                directors.length > 0 && (
-                  <span key="director">
-                    Directed by <PeopleLinks people={directors} />
+                movie.genres.length > 0 && (
+                  <span key="genres">
+                    <BrowseLinks
+                      param="genre"
+                      values={movie.genres.slice(0, 3)}
+                    />
                   </span>
                 ),
               ]
                 .filter(Boolean)
                 .map((part, i) => (
                   <span key={i} className="contents">
-                    {i > 0 && <span aria-hidden>·</span>}
+                    {i > 0 && (
+                      <span aria-hidden className="text-dim">
+                        /
+                      </span>
+                    )}
                     {part}
                   </span>
                 ))}
             </p>
 
-            {rating && (
-              <p className="mt-5 flex items-baseline gap-2">
-                <span className="text-3xl font-bold text-tungsten">
-                  {rating.value.toFixed(1)}
-                </span>
-                <span className="text-sm text-dim">
-                  / 10 on {rating.source}
-                  {rating.votes !== null &&
-                    `, ${rating.votes.toLocaleString("en-US")} votes`}
-                </span>
-                {movie.isUnderrated && (
-                  <span className="ml-2 rounded-full border border-tungsten/50 px-2.5 py-0.5 text-xs text-tungsten">
-                    Underrated for its era
-                  </span>
-                )}
+            {directors.length > 0 && (
+              <p className="mt-1 text-sm text-dim">
+                Directed by <PeopleLinks people={directors} />
               </p>
+            )}
+
+            {rating && (
+              <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+                <p className="flex items-baseline gap-2">
+                  <span className="font-display text-4xl font-semibold text-tungsten">
+                    {rating.value.toFixed(1)}
+                  </span>
+                  <span className="text-sm leading-tight text-dim">
+                    / 10 on {rating.source}
+                    {rating.votes !== null && (
+                      <>
+                        <br />
+                        {rating.votes.toLocaleString("en-US")} votes
+                      </>
+                    )}
+                  </span>
+                </p>
+                {movie.isUnderrated && (
+                  <Link
+                    href="/movies?underrated=true"
+                    className="rounded-full bg-tungsten px-3 py-1 text-[11px] font-semibold tracking-wide text-ink uppercase hover:bg-tungsten/90"
+                  >
+                    Underrated for its era
+                  </Link>
+                )}
+              </div>
             )}
           </div>
         </div>
       </header>
 
       {/* Story and facts */}
-      <div className="mx-auto grid max-w-6xl gap-12 px-4 pb-16 sm:px-6 lg:grid-cols-[1fr_20rem]">
+      <div className="mx-auto grid max-w-6xl gap-12 px-4 pt-4 pb-16 sm:px-6 lg:grid-cols-[1fr_20rem]">
         <section>
           {movie.tagline && (
-            <p className="text-xl font-bold text-white">{movie.tagline}</p>
+            <p className="font-display text-2xl text-screen italic">
+              {movie.tagline}
+            </p>
           )}
           {movie.overview ? (
             <p className="mt-4 max-w-[65ch] text-lg leading-relaxed text-screen/95">
@@ -134,12 +163,12 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
           )}
           {movie.keywords.length > 0 && (
             <>
-              <h2 id="keywords-heading" className="mt-8 text-sm text-screen/80">
+              <h2 id="keywords-heading" className={`mt-10 ${labelClass}`}>
                 Keywords
               </h2>
               <ul
                 aria-labelledby="keywords-heading"
-                className="mt-2 flex max-w-[65ch] flex-wrap gap-2"
+                className="mt-3 flex max-w-[65ch] flex-wrap gap-2"
               >
                 {movie.keywords.slice(0, 12).map((keyword) => (
                   <li key={keyword}>
@@ -156,32 +185,26 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
           )}
         </section>
 
-        <dl className="grid content-start gap-5 text-sm">
+        <dl className="grid content-start gap-5 self-start rounded-lg border border-line bg-panel/40 p-6 text-sm">
           <Fact label="Written by" people={writers} />
-          {movie.genres.length > 0 && (
-            <div>
-              <dt className="text-dim">
-                {movie.genres.length === 1 ? "Genre" : "Genres"}
-              </dt>
-              <dd className="mt-1 text-screen">
-                <BrowseLinks param="genre" values={movie.genres} />
-              </dd>
-            </div>
-          )}
           {movie.subgenres.length > 0 && (
             <div>
-              <dt className="text-dim">Also described as</dt>
-              <dd className="mt-1 text-screen">
-                <BrowseLinks param="subgenre" values={movie.subgenres} />
+              <dt className={labelClass}>Also described as</dt>
+              <dd className="mt-1.5 text-screen">
+                <BrowseLinks
+                  param="subgenre"
+                  values={movie.subgenres}
+                  capitalize
+                />
               </dd>
             </div>
           )}
           {movie.companies.length > 0 && (
             <div>
-              <dt className="text-dim">
+              <dt className={labelClass}>
                 {movie.companies.length === 1 ? "Studio" : "Studios"}
               </dt>
-              <dd className="mt-1 text-screen">
+              <dd className="mt-1.5 text-screen">
                 <BrowseLinks
                   param="company"
                   values={movie.companies.slice(0, 3)}
@@ -191,8 +214,8 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
           )}
           {movie.collectionName && (
             <div>
-              <dt className="text-dim">Part of</dt>
-              <dd className="mt-1 text-screen">{movie.collectionName}</dd>
+              <dt className={labelClass}>Part of</dt>
+              <dd className="mt-1.5 text-screen">{movie.collectionName}</dd>
             </div>
           )}
         </dl>
@@ -200,24 +223,18 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
 
       {/* Cast: photo, actor and character for each of the top-billed actors */}
       {cast.length > 0 && (
-        <section
-          aria-labelledby="cast-heading"
-          className="border-y border-line bg-panel/40 py-14"
-        >
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <h2
-              id="cast-heading"
-              className="text-2xl font-semibold tracking-tight"
-            >
-              Cast
-            </h2>
-            <ul className="mt-8 grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-4 sm:gap-y-8 lg:grid-cols-6">
+        <section className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="border-t border-line pt-14">
+            <ScrollRow title="Cast" heading="h2">
               {cast.map((person) => (
-                <li key={person.personId}>
+                <li
+                  key={person.personId}
+                  className="w-32 shrink-0 snap-start sm:w-36"
+                >
                   <CastMember person={person} />
                 </li>
               ))}
-            </ul>
+            </ScrollRow>
           </div>
         </section>
       )}
@@ -230,13 +247,17 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
+// Small letter-spaced labels: "KEYWORDS", "WRITTEN BY"
+const labelClass =
+  "text-[11px] font-semibold tracking-[0.18em] text-dim uppercase";
+
 /** One labelled list of people in the facts column; hidden when there's nobody to show. */
 function Fact({ label, people }: { label: string; people: CreditRow[] }) {
   if (people.length === 0) return null;
   return (
     <div>
-      <dt className="text-dim">{label}</dt>
-      <dd className="mt-1 text-screen">
+      <dt className={labelClass}>{label}</dt>
+      <dd className="mt-1.5 text-screen">
         <PeopleLinks people={people} />
       </dd>
     </div>
@@ -259,29 +280,29 @@ function CastMember({ person }: { person: CreditRow }) {
   return (
     <Link
       href={`/people/${person.personId}`}
-      className="group block rounded-md"
+      className="group block rounded-md focus-visible:outline-none"
     >
-      <div className="relative aspect-2/3 overflow-hidden rounded-md bg-panel ring-1 ring-line">
+      <div className="relative aspect-2/3 overflow-hidden rounded-md bg-panel shadow-black/50 ring-1 ring-line transition duration-200 ease-out group-hover:-translate-y-1 group-hover:shadow-xl group-hover:ring-2 group-hover:ring-tungsten/80 group-focus-visible:-translate-y-1 group-focus-visible:ring-2 group-focus-visible:ring-tungsten">
         {photo ? (
           <Image
             src={photo}
             alt=""
             fill
-            sizes="(min-width: 1024px) 160px, (min-width: 640px) 25vw, 33vw"
-            className="object-cover transition-opacity group-hover:opacity-80"
+            sizes="144px"
+            className="object-cover"
           />
         ) : (
-          <span className="absolute inset-0 grid place-items-center text-3xl font-semibold text-dim">
+          <span className="absolute inset-0 grid place-items-center font-display text-3xl font-semibold text-dim">
             {initials(person.name)}
           </span>
         )}
       </div>
-      <p className="mt-2 text-sm leading-snug text-screen group-hover:text-tungsten group-hover:underline">
+      <p className="mt-2.5 text-sm leading-snug font-medium text-screen transition-colors group-hover:text-tungsten">
         {person.name}
       </p>
       {person.characterName && (
-        <p className="line-clamp-2 text-xs text-dim italic">
-          as {person.characterName}
+        <p className="mt-0.5 line-clamp-2 text-xs text-dim">
+          {person.characterName}
         </p>
       )}
     </Link>
@@ -309,11 +330,24 @@ function BrowseLink({
 }
 
 /** Several BrowseLinks separated by commas: "Action, Crime, Drama". */
-function BrowseLinks({ param, values }: { param: string; values: string[] }) {
+function BrowseLinks({
+  param,
+  values,
+  capitalize = false,
+}: {
+  param: string;
+  values: string[];
+  /** Show "Neo-noir, Heist" for "neo-noir, heist"; the links keep the original values */
+  capitalize?: boolean;
+}) {
   return values.map((value, i) => (
     <span key={value}>
       {i > 0 && ", "}
-      <BrowseLink param={param} value={value} />
+      <BrowseLink
+        param={param}
+        value={value}
+        label={capitalize ? capitalizeWords(value) : undefined}
+      />
     </span>
   ));
 }
