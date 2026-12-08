@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import { getMovie, orNotFound } from "@/lib/api";
 import { capitalizeWords, initials } from "@/lib/names";
 import { tmdbImage } from "@/lib/tmdb";
+import { labelClass } from "@/lib/ui";
 import { ScrollRow } from "@/components/scroll-row";
 import Recommendations from "./recommendations";
 
@@ -246,10 +247,6 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
     </article>
   );
 }
-
-// Small letter-spaced labels: "KEYWORDS", "WRITTEN BY"
-const labelClass =
-  "text-[11px] font-semibold tracking-[0.18em] text-dim uppercase";
 
 /** One labelled list of people in the facts column; hidden when there's nobody to show. */
 function Fact({ label, people }: { label: string; people: CreditRow[] }) {

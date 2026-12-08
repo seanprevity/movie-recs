@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { MovieCard } from "@/components/movie-card";
 import { getFilters, listMovies } from "@/lib/api";
+import { capitalizeWords } from "@/lib/names";
+import { labelClass } from "@/lib/ui";
 import TermFilter from "./term-filter";
 
 const SORTS = [
@@ -84,33 +86,63 @@ const Browse = () => {
     company ||
     subgenre,
   );
+  // For the chips: each filter in use, named and with the label people know ("1990s", "Japanese")
+  const labelFrom = (
+    options: { value: string; label: string }[] | undefined,
+    value: string,
+  ) => options?.find((o) => o.value === value)?.label ?? value;
+  const activeFilters = [
+    genre && { param: "genre", name: "Genre", label: genre },
+    decade && {
+      param: "decade",
+      name: "Decade",
+      label: labelFrom(filterList?.decades, decade),
+    },
+    language && {
+      param: "language",
+      name: "Language",
+      label: labelFrom(filterList?.languages, language),
+    },
+    country && {
+      param: "country",
+      name: "Country",
+      label: labelFrom(filterList?.countries, country),
+    },
+    subgenre && {
+      param: "subgenre",
+      name: "Style",
+      label: capitalizeWords(subgenre),
+    },
+    keyword && { param: "keyword", name: "Keyword", label: keyword },
+    company && { param: "company", name: "Studio", label: company },
+    underrated && { param: "underrated", name: "Only", label: "Underrated" },
+  ].filter((f) => !!f);
+
   const currentPage = movieList?.page ?? 1;
   const lastPage = movieList
     ? Math.max(1, Math.ceil(movieList.total / movieList.limit))
     : 1;
+  // "Showing 25–48 of 344"
+  const shownRange = movieList
+    ? `Showing ${((currentPage - 1) * movieList.limit + 1).toLocaleString("en-US")}–${Math.min(currentPage * movieList.limit, movieList.total).toLocaleString("en-US")} of ${movieList.total.toLocaleString("en-US")}`
+    : "";
 
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div>
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+          <h1 className="font-display text-5xl leading-[1.02] font-semibold tracking-tight">
             Browse films
           </h1>
-          <p className="mt-1 flex h-6 items-baseline gap-4 text-dim">
-            {movieList &&
-              `${movieList.total.toLocaleString("en-US")} ${movieList.total === 1 ? "film" : "films"}`}
-            {hasFilters && (
-              <button
-                type="button"
-                onClick={() =>
-                  router.push(sort ? `/movies?sort=${sort}` : "/movies", {
-                    scroll: false,
-                  })
-                }
-                className="text-sm underline underline-offset-2 hover:text-screen hover:cursor-pointer"
-              >
-                Clear filters
-              </button>
+          <p className="mt-2 flex h-7 items-baseline gap-2 text-dim">
+            {movieList && (
+              <>
+                <span className="font-display text-xl font-semibold text-screen">
+                  {movieList.total.toLocaleString("en-US")}
+                </span>
+                {movieList.total === 1 ? "film" : "films"}
+                {hasFilters && " match these filters"}
+              </>
             )}
           </p>
         </div>
@@ -124,7 +156,7 @@ const Browse = () => {
       </div>
 
       {/* Filter bar: lists on the first row, type-to-search filters and the switch on the second */}
-      <div className="mt-6 grid grid-cols-2 items-end gap-x-4 gap-y-5 border-y border-line py-5 md:grid-cols-4">
+      <div className="mt-8 grid grid-cols-2 items-end gap-x-4 gap-y-5 rounded-lg border border-line bg-panel/40 p-5 sm:p-6 md:grid-cols-4">
         <Select
           label="Genre"
           value={genre}
@@ -180,11 +212,52 @@ const Browse = () => {
           />
           <span
             aria-hidden
-            className="relative h-6 w-11 shrink-0 rounded-full bg-panel ring-1 ring-line transition-colors peer-checked:bg-tungsten peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tungsten after:absolute after:top-1 after:left-1 after:size-4 after:rounded-full after:bg-screen after:transition-transform peer-checked:after:translate-x-5 peer-checked:after:bg-ink"
+            className="relative h-6 w-11 shrink-0 rounded-full bg-ink ring-1 ring-line transition-colors peer-checked:bg-tungsten peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tungsten after:absolute after:top-1 after:left-1 after:size-4 after:rounded-full after:bg-screen after:transition-transform peer-checked:after:translate-x-5 peer-checked:after:bg-ink"
           />
           <span className="peer-checked:text-screen">Underrated only</span>
         </label>
       </div>
+
+      {/* The filters in use, each removable, and a way to drop them all */}
+      {hasFilters && (
+        <ul
+          className="mt-4 flex flex-wrap items-center gap-2"
+          aria-label="Filters in use"
+        >
+          {activeFilters.map((f) => (
+            <li key={f.param}>
+              <button
+                type="button"
+                onClick={() => setFilter(f.param, "")}
+                aria-label={`Remove ${f.name} filter: ${f.label}`}
+                className="group flex items-center gap-2 rounded-full border border-tungsten/40 bg-tungsten/10 py-1 pr-2 pl-3 text-xs text-screen hover:cursor-pointer hover:border-tungsten"
+              >
+                <span className="text-dim">{f.name}</span>
+                {f.label}
+                <span
+                  aria-hidden
+                  className="text-dim group-hover:text-tungsten"
+                >
+                  ×
+                </span>
+              </button>
+            </li>
+          ))}
+          <li>
+            <button
+              type="button"
+              onClick={() =>
+                router.push(sort ? `/movies?sort=${sort}` : "/movies", {
+                  scroll: false,
+                })
+              }
+              className="px-2 py-1 text-xs text-dim underline-offset-2 hover:cursor-pointer hover:text-tungsten hover:underline"
+            >
+              Clear all
+            </button>
+          </li>
+        </ul>
+      )}
 
       {/* Results */}
       {isPending && <p className="mt-10 text-dim">Loading films…</p>}
@@ -196,7 +269,7 @@ const Browse = () => {
 
       {movieList && movieList.results.length === 0 && (
         <div className="mt-16 text-center">
-          <p className="text-2xl font-semibold tracking-tight">
+          <p className="font-display text-3xl font-semibold tracking-tight">
             No films match these filters
           </p>
           <p className="mt-2 text-dim">
@@ -211,8 +284,9 @@ const Browse = () => {
             <Pagination
               current={currentPage}
               last={lastPage}
+              shown={shownRange}
               onGo={(n) => goToPage(n)}
-              className="mt-6"
+              className="mt-8"
             />
           )}
 
@@ -230,6 +304,7 @@ const Browse = () => {
             <Pagination
               current={currentPage}
               last={lastPage}
+              shown={shownRange}
               onGo={(n) => goToPage(n, true)}
               className="mt-14 border-t border-line pt-6"
             />
@@ -257,8 +332,10 @@ function Select({
   // A div, not a <label>: a label passes its hover on to the box, so the outline showed over the text too
   const labelId = useId();
   return (
-    <div className="grid gap-1.5 text-xs text-dim">
-      <span id={labelId}>{label}</span>
+    <div className="grid gap-2">
+      <span id={labelId} className={labelClass}>
+        {label}
+      </span>
       <span className="relative">
         <select
           aria-labelledby={labelId}
@@ -267,7 +344,7 @@ function Select({
           onPointerDown={(e) => (e.currentTarget.dataset.pointer = "")}
           onKeyDown={(e) => delete e.currentTarget.dataset.pointer}
           onBlur={(e) => delete e.currentTarget.dataset.pointer}
-          className={`h-10 w-full min-w-0 appearance-none rounded-md border bg-panel pr-9 pl-3 text-sm text-screen hover:border-dim focus:outline-none focus:not-data-pointer:border-screen/70 hover:cursor-pointer ${value ? "border-screen/40" : "border-line"}`}
+          className={`h-10 w-full min-w-0 appearance-none rounded-md border bg-ink pr-9 pl-3 text-sm text-screen transition-colors hover:cursor-pointer hover:border-dim focus:outline-none focus:not-data-pointer:border-screen/70 ${value ? "border-tungsten/60" : "border-line"}`}
         >
           {!noAny && <option value="">Any</option>}
           {options?.map((o) => (
@@ -299,15 +376,20 @@ function alphabetical<T extends { label: string }>(
   );
 }
 
-/** Previous and Next, with a box to type a page number and jump straight to it (Enter or leaving the box). */
+/**
+ * "Showing 1–24 of 344" on the left; on the right ‹ and › with a box to type a page number and
+ * jump straight to it (Enter or leaving the box).
+ */
 function Pagination({
   current,
   last,
+  shown,
   onGo,
   className = "",
 }: {
   current: number;
   last: number;
+  shown: string;
   onGo: (page: number) => void;
   className?: string;
 }) {
@@ -325,13 +407,18 @@ function Pagination({
   return (
     <nav
       aria-label="Pages"
-      className={`flex items-center justify-between gap-4 ${className}`}
+      className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-3 ${className}`}
     >
-      <PageButton disabled={current <= 1} onClick={() => onGo(current - 1)}>
-        Previous
-      </PageButton>
+      <p className="text-sm text-dim">{shown}</p>
       <div className="flex items-center gap-2 text-sm text-dim">
-        Page
+        <PageButton
+          label="Previous page"
+          disabled={current <= 1}
+          onClick={() => onGo(current - 1)}
+        >
+          ‹
+        </PageButton>
+        <span className="ml-1">Page</span>
         <input
           type="text"
           inputMode="numeric"
@@ -340,22 +427,29 @@ function Pagination({
           onKeyDown={(e) => e.key === "Enter" && jump()}
           onBlur={jump}
           aria-label={`Page number, 1 to ${last}`}
-          className="h-9 w-14 rounded-md border border-line bg-panel text-center text-screen hover:border-dim focus:border-screen/70 focus:outline-none"
+          className="h-9 w-12 rounded-md border border-line bg-ink text-center text-screen hover:border-dim focus:border-screen/70 focus:outline-none"
         />
-        of {last.toLocaleString("en-US")}
+        <span className="mr-1">of {last.toLocaleString("en-US")}</span>
+        <PageButton
+          label="Next page"
+          disabled={current >= last}
+          onClick={() => onGo(current + 1)}
+        >
+          ›
+        </PageButton>
       </div>
-      <PageButton disabled={current >= last} onClick={() => onGo(current + 1)}>
-        Next
-      </PageButton>
     </nav>
   );
 }
 
+/** Round ‹ › button, like the arrows on the film rows. */
 function PageButton({
+  label,
   disabled,
   onClick,
   children,
 }: {
+  label: string;
   disabled: boolean;
   onClick: () => void;
   children: React.ReactNode;
@@ -363,11 +457,14 @@ function PageButton({
   return (
     <button
       type="button"
+      aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="rounded-full border border-line px-5 py-2 text-sm text-screen hover:border-tungsten hover:cursor-pointer hover:text-tungsten disabled:invisible"
+      className="grid size-9 place-items-center rounded-full border border-line text-lg leading-none text-screen transition-colors hover:cursor-pointer hover:border-tungsten hover:text-tungsten disabled:cursor-default disabled:opacity-30 disabled:hover:border-line disabled:hover:text-screen"
     >
-      {children}
+      <span aria-hidden className="-mt-0.5">
+        {children}
+      </span>
     </button>
   );
 }
