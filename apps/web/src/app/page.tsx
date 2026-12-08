@@ -1,9 +1,9 @@
-import type { MovieSummary } from "@movie-recs/shared";
+import type { Filters, MovieDetail } from "@movie-recs/shared";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { MovieRow } from "@/components/movie-row";
-import { getFilters, listMovies } from "@/lib/api";
+import { getFilters, getMovie, listMovies } from "@/lib/api";
 import { tmdbImage } from "@/lib/tmdb";
 
 async function HomeContent() {
@@ -14,15 +14,15 @@ async function HomeContent() {
     getFilters(),
   ]);
 
-  // The wall behind the intro: the most popular and highest-rated posters, without repeats
-  const wall = [...popular.results, ...topRated.results].filter(
-    (movie, i, all) =>
-      movie.posterPath && all.findIndex((m) => m.id === movie.id) === i,
-  );
+  // One underrated film is featured each day, so the top of the page changes daily
+  const picks = underrated.results.filter((m) => m.posterPath);
+  const pick = pickOfTheDay(picks);
+  const featured = pick ? await getMovie(pick.id) : null;
 
   return (
     <>
-      <Intro posters={wall} />
+      {featured && <Featured movie={featured} />}
+      <AboutStrip stats={catalogueStats(filters)} />
 
       <div className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
         <div className="space-y-12">
@@ -50,7 +50,7 @@ async function HomeContent() {
         >
           <h2
             id="decades-heading"
-            className="text-lg font-semibold text-screen"
+            className="font-display text-xl font-semibold tracking-tight text-screen sm:text-2xl"
           >
             Browse by decade
           </h2>
@@ -59,7 +59,7 @@ async function HomeContent() {
               <li key={d.value}>
                 <Link
                   href={`/movies?decade=${d.value}`}
-                  className="group flex items-baseline gap-2 text-3xl font-bold tracking-tight text-screen/80 transition-colors hover:text-tungsten sm:text-5xl"
+                  className="group flex items-baseline gap-2 font-display text-3xl font-semibold tracking-tight text-screen/80 transition-colors hover:text-tungsten sm:text-5xl"
                 >
                   {d.label}
                   <span className="font-sans text-sm font-normal text-dim group-hover:text-tungsten">
@@ -76,63 +76,103 @@ async function HomeContent() {
 }
 
 /**
- * The top of the home page: what the site is, over a dimmed, tilted wall of posters.
- * Without posters (while loading) it shows the same text on the plain background.
+ * The top of the home page: one underrated film, shown like a cinema's feature of the day.
+ * Its backdrop fills the width; title, details and the start of the synopsis sit bottom left.
  */
-function Intro({ posters = [] }: { posters?: MovieSummary[] }) {
+function Featured({ movie }: { movie: MovieDetail }) {
+  const backdrop = tmdbImage(movie.backdropPath, "w1280");
+  const rating = movie.imdbRating ?? movie.voteAverage;
+  const directors = movie.credits
+    .filter((c) => c.role === "Director")
+    .map((c) => c.name);
+  const details = [
+    movie.releaseYear,
+    movie.runtimeMinutes && `${movie.runtimeMinutes} min`,
+    movie.genres.slice(0, 2).join(", "),
+  ].filter(Boolean);
+
   return (
-    <section className="relative isolate mb-14 overflow-hidden border-b border-line">
-      {posters.length > 0 && (
-        <div aria-hidden className="absolute inset-0 -z-20">
-          <div className="absolute -inset-x-24 -top-24 grid -rotate-6 grid-cols-4 gap-3 opacity-40 sm:grid-cols-6 lg:grid-cols-8">
-            {[...posters, ...posters].slice(0, 24).map((movie, i) => (
-              <div
-                key={`${movie.id}-${i}`}
-                className="relative aspect-2/3 overflow-hidden rounded-md bg-panel"
-              >
-                <Image
-                  src={tmdbImage(movie.posterPath, "w185")!}
-                  alt=""
-                  fill
-                  sizes="(min-width: 1024px) 12vw, (min-width: 640px) 16vw, 25vw"
-                  className="object-cover"
-                />
-              </div>
-            ))}
-          </div>
-        </div>
+    <section
+      aria-labelledby="featured-heading"
+      className="relative isolate flex min-h-[560px] items-end overflow-hidden sm:min-h-[min(84vh,780px)]"
+    >
+      {backdrop && (
+        <Image
+          src={backdrop}
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="-z-20 object-cover object-[center_25%]"
+        />
       )}
-      {/* Fade the wall: darker on the left where the text sits (posters still show through), and into the page at the bottom */}
+      {/* Darken the left, where the text sits, and fade the bottom into the page */}
       <div
         aria-hidden
-        className="absolute inset-0 -z-10 bg-linear-to-r from-ink/80 via-ink/55 to-ink/20"
+        className="absolute inset-0 -z-10 bg-linear-to-r from-ink via-ink/70 to-ink/10"
       />
       <div
         aria-hidden
-        className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-linear-to-b from-transparent to-ink"
+        className="absolute inset-0 -z-10 bg-linear-to-t from-ink via-ink/30 to-ink/50"
       />
 
-      <div className="mx-auto max-w-6xl px-4 pt-32 pb-20 sm:px-6 sm:pt-40 sm:pb-28">
-        <h1 className="max-w-[14ch] text-5xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-7xl">
-          Find your next movie
-        </h1>
-        <p className="mt-6 max-w-[48ch] text-lg leading-relaxed text-screen/90">
-          Browse over 10,000 films by genre, decade, language, country, style
-          and studio, find the ones rated higher than their era usually gets,
-          and see what to watch after each one.
+      <div className="mx-auto w-full max-w-6xl px-4 pt-32 pb-12 sm:px-6 sm:pb-16">
+        <p className="text-xs font-semibold tracking-[0.2em] text-tungsten uppercase">
+          Underrated movie of the day
         </p>
-        <div className="mt-8 flex flex-wrap gap-3">
+        <h1
+          id="featured-heading"
+          className="mt-4 max-w-[16ch] font-display text-5xl leading-[1.02] font-semibold tracking-tight text-balance sm:text-7xl"
+        >
+          {movie.title}
+        </h1>
+
+        <p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-screen/80">
+          {details.map((detail, i) => (
+            <span key={i} className="flex items-center gap-3">
+              {i > 0 && (
+                <span aria-hidden className="text-dim">
+                  /
+                </span>
+              )}
+              {detail}
+            </span>
+          ))}
+          {rating !== null && (
+            <span className="flex items-center gap-3">
+              <span aria-hidden className="text-dim">
+                /
+              </span>
+              <span className="font-semibold text-tungsten">
+                ★ {rating.toFixed(1)}
+              </span>
+            </span>
+          )}
+        </p>
+        {directors.length > 0 && (
+          <p className="mt-1 text-sm text-dim">
+            Directed by {directors.join(" and ")}
+          </p>
+        )}
+
+        {movie.overview && (
+          <p className="mt-6 line-clamp-3 max-w-[56ch] leading-relaxed text-screen/85">
+            {movie.overview}
+          </p>
+        )}
+
+        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
           <Link
-            href="/movies"
-            className="inline-block rounded-full bg-tungsten px-6 py-3 text-sm font-semibold text-ink hover:bg-tungsten/90"
+            href={`/movies/${movie.id}`}
+            className="rounded-full bg-tungsten px-6 py-3 text-sm font-semibold text-ink hover:bg-tungsten/90"
           >
-            Browse all films
+            View film
           </Link>
           <Link
-            href="/discover"
-            className="inline-block rounded-full border border-screen/40 bg-ink/40 px-6 py-3 text-sm font-semibold text-screen backdrop-blur hover:border-screen"
+            href="/movies?underrated=true"
+            className="text-sm text-screen/80 underline-offset-4 hover:text-tungsten hover:underline"
           >
-            Describe a film
+            More underrated films
           </Link>
         </div>
       </div>
@@ -140,10 +180,64 @@ function Intro({ posters = [] }: { posters?: MovieSummary[] }) {
   );
 }
 
+/** What the site is, in one line, with the catalogue's size and the two ways in. */
+function AboutStrip({ stats }: { stats: Stat[] }) {
+  return (
+    <div className="mb-14 border-y border-line bg-panel/40">
+      <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+        <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+          {stats.map((stat) => (
+            <div key={stat.label} className="flex items-baseline gap-2">
+              <dt className="text-dim">{stat.label.toLowerCase()}</dt>
+              <dd className="order-first font-display text-xl font-semibold text-screen">
+                {stat.value.toLocaleString("en-US")}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <Link
+            href="/movies"
+            className="font-semibold text-screen underline-offset-4 hover:text-tungsten hover:underline"
+          >
+            Browse all films
+          </Link>
+          <Link
+            href="/discover"
+            className="font-semibold text-screen underline-offset-4 hover:text-tungsten hover:underline"
+          >
+            Describe a film
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The same film all day, a different one the next (by days since 1970). */
+function pickOfTheDay<T>(items: T[]): T | undefined {
+  const day = Math.floor(Date.now() / 86_400_000);
+  return items[day % items.length];
+}
+
+type Stat = { label: string; value: number };
+
+function catalogueStats(filters: Filters): Stat[] {
+  return [
+    {
+      label: "Films",
+      value: filters.decades.reduce((sum, d) => sum + d.count, 0),
+    },
+    { label: "Genres", value: filters.genres.length },
+    { label: "Languages", value: filters.languages.length },
+    { label: "Countries", value: filters.countries.length },
+  ];
+}
+
 function HomeSkeleton() {
   return (
     <>
-      <Intro />
+      <div className="mb-14 h-[560px] animate-pulse bg-panel/40 sm:h-[min(84vh,780px)]" />
       <div
         className="mx-auto max-w-6xl animate-pulse space-y-12 px-4 sm:px-6"
         aria-label="Loading films"

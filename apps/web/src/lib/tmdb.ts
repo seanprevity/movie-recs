@@ -6,13 +6,7 @@ const IMAGE_BASE =
   process.env.NEXT_PUBLIC_TMDB_IMAGE_BASE ?? "https://image.tmdb.org/t/p";
 
 export type ImageSize =
-  | "w185"
-  | "h632"
-  | "w342"
-  | "w500"
-  | "w780"
-  | "w1280"
-  | "original";
+  "w185" | "h632" | "w342" | "w500" | "w780" | "w1280" | "original";
 
 export function tmdbImage(path: string | null, size: ImageSize): string | null {
   return path ? `${IMAGE_BASE}/${size}${path}` : null;

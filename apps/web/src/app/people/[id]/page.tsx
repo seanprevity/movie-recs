@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getPerson, orNotFound } from "@/lib/api";
+import { getMovie, getPerson, orNotFound } from "@/lib/api";
 import { initials } from "@/lib/names";
 import { tmdbImage } from "@/lib/tmdb";
 import { Filmography } from "./filmography";
@@ -22,52 +23,110 @@ async function PersonDetails({ params }: { params: Promise<{ id: string }> }) {
   const photo = tmdbImage(person.profilePath, "h632");
   const roles = mainRoles(directed.length, wrote.length, actedIn.length);
   const tally = [
-    directed.length > 0 && `${directed.length} directed`,
-    wrote.length > 0 && `${wrote.length} written`,
-    actedIn.length > 0 &&
-      `${actedIn.length} ${actedIn.length === 1 ? "acting role" : "acting roles"}`,
-    other.length > 0 &&
-      `${other.length} other ${other.length === 1 ? "credit" : "credits"}`,
-  ].filter(Boolean);
+    { n: directed.length, label: "directed" },
+    { n: wrote.length, label: "written" },
+    {
+      n: actedIn.length,
+      label: actedIn.length === 1 ? "acting role" : "acting roles",
+    },
+    {
+      n: other.length,
+      label: other.length === 1 ? "other credit" : "other credits",
+    },
+  ].filter((t) => t.n > 0);
+
+  // Their best-known film (most IMDb votes) lends its backdrop to the top of the page
+  const knownFor = [...person.credits].sort(
+    (a, b) => (b.imdbVotes ?? -1) - (a.imdbVotes ?? -1),
+  )[0];
+  const knownForFilm = knownFor
+    ? await getMovie(knownFor.id).catch(() => null)
+    : null;
+  const backdrop = tmdbImage(knownForFilm?.backdropPath ?? null, "w1280");
 
   return (
-    <article className="mx-auto max-w-6xl px-4 pt-28 pb-20 sm:px-6 sm:pt-36">
-      <header className="grid items-end gap-8 sm:grid-cols-[minmax(0,11rem)_1fr] lg:grid-cols-[minmax(0,13rem)_1fr]">
-        <div className="relative aspect-2/3 w-32 overflow-hidden rounded-md bg-panel ring-1 ring-line sm:w-full">
-          {photo ? (
-            <Image
-              src={photo}
-              alt={person.name}
-              fill
-              priority
-              sizes="13rem"
-              className="object-cover"
-            />
-          ) : (
-            <span className="absolute inset-0 grid place-items-center text-4xl font-semibold text-dim">
-              {initials(person.name)}
-            </span>
-          )}
-        </div>
+    <article className="pb-20">
+      <header className="relative isolate overflow-hidden">
+        {backdrop && (
+          <Image
+            src={backdrop}
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="-z-20 object-cover object-[center_25%] opacity-50"
+          />
+        )}
+        {/* Darken the left, where the photo and name sit, and fade the bottom into the page */}
+        <div className="absolute inset-0 -z-10 bg-linear-to-r from-ink via-ink/70 to-ink/20" />
+        <div className="absolute inset-0 -z-10 bg-linear-to-t from-ink via-ink/40 to-ink/60" />
 
-        <div>
-          <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl">
-            {person.name}
-          </h1>
-          {roles && <p className="mt-3 text-lg text-dim">{roles}</p>}
-          {tally.length > 0 && (
-            <p className="mt-1 text-dim">{tally.join(", ")}</p>
-          )}
+        <div className="mx-auto grid max-w-6xl items-end gap-8 px-4 pt-32 pb-12 sm:grid-cols-[minmax(0,11rem)_1fr] sm:gap-10 sm:px-6 sm:pt-48 lg:grid-cols-[minmax(0,13rem)_1fr]">
+          <div className="relative aspect-2/3 w-32 overflow-hidden rounded-md bg-panel shadow-2xl shadow-black/60 ring-1 ring-white/10 sm:w-full">
+            {photo ? (
+              <Image
+                src={photo}
+                alt={person.name}
+                fill
+                priority
+                sizes="13rem"
+                className="object-cover"
+              />
+            ) : (
+              <span className="absolute inset-0 grid place-items-center font-display text-4xl font-semibold text-dim">
+                {initials(person.name)}
+              </span>
+            )}
+          </div>
+
+          <div>
+            {roles && (
+              <p className="text-xs font-semibold tracking-[0.2em] text-tungsten uppercase">
+                {roles}
+              </p>
+            )}
+            <h1 className="mt-3 font-display text-5xl leading-[1.02] font-semibold tracking-tight text-balance sm:text-6xl">
+              {person.name}
+            </h1>
+
+            {tally.length > 0 && (
+              <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-sm">
+                {tally.map((t) => (
+                  <div key={t.label} className="flex items-baseline gap-2">
+                    <dt className="text-dim">{t.label}</dt>
+                    <dd className="order-first font-stat text-2xl font-bold text-screen">
+                      {t.n}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+
+            {knownFor && (
+              <p className="mt-3 text-sm text-dim">
+                Best known for{" "}
+                <Link
+                  href={`/movies/${knownFor.id}`}
+                  className="text-screen underline-offset-2 hover:text-tungsten hover:underline"
+                >
+                  {knownFor.title}
+                </Link>
+                {knownFor.releaseYear && ` (${knownFor.releaseYear})`}
+              </p>
+            )}
+          </div>
         </div>
       </header>
 
-      <Filmography credits={person.credits} />
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <Filmography credits={person.credits} />
 
-      {person.credits.length === 0 && (
-        <p className="mt-16 text-dim">
-          None of this person’s films are in the catalogue yet.
-        </p>
-      )}
+        {person.credits.length === 0 && (
+          <p className="mt-16 text-dim">
+            None of this person’s films are in the catalogue yet.
+          </p>
+        )}
+      </div>
     </article>
   );
 }

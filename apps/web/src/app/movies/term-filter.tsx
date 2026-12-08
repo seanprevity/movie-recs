@@ -4,6 +4,8 @@ import type { TermKind } from "@movie-recs/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import { searchTerms } from "@/lib/api";
+import { capitalizeWords } from "@/lib/names";
+import { labelClass } from "@/lib/ui";
 
 type TermFilterProps = {
   kind: TermKind;
@@ -47,10 +49,12 @@ const TermFilter = ({ kind, label, value, onChange }: TermFilterProps) => {
   // A term is chosen: show it with a button that removes it
   if (value) {
     return (
-      <div className="grid gap-1.5 text-xs text-dim">
-        {label}
-        <span className="flex h-10 min-w-0 items-center justify-between gap-2 rounded-md border border-screen/40 bg-panel pr-1 pl-3 text-sm text-screen">
-          <span className="truncate">{value}</span>
+      <div className="grid gap-2">
+        <span className={labelClass}>{label}</span>
+        <span className="flex h-10 min-w-0 items-center justify-between gap-2 rounded-md border border-tungsten/60 bg-ink pr-1 pl-3 text-sm text-screen">
+          <span className="truncate">
+            {kind === "subgenre" ? capitalizeWords(value) : value}
+          </span>
           <button
             type="button"
             onClick={() => onChange("")}
@@ -69,8 +73,10 @@ const TermFilter = ({ kind, label, value, onChange }: TermFilterProps) => {
 
   return (
     // A div, not a <label>: a label passes its hover on to the box, so the outline showed over the text too
-    <div className="relative grid gap-1.5 text-xs text-dim">
-      <span id={labelId}>{label}</span>
+    <div className="relative grid gap-2">
+      <span id={labelId} className={labelClass}>
+        {label}
+      </span>
       <input
         type="text"
         aria-labelledby={labelId}
@@ -93,7 +99,7 @@ const TermFilter = ({ kind, label, value, onChange }: TermFilterProps) => {
         aria-expanded={showList}
         aria-controls={listId}
         aria-autocomplete="list"
-        className="h-10 w-full min-w-0 rounded-md border border-line bg-panel px-3 text-sm text-screen placeholder:text-dim/70 hover:border-dim focus:border-screen/70 focus:outline-none"
+        className="h-10 w-full min-w-0 rounded-md border border-line bg-ink px-3 text-sm text-screen transition-colors placeholder:text-dim/70 hover:border-dim focus:border-screen/70 focus:outline-none"
       />
 
       {showList && (
@@ -128,7 +134,11 @@ const TermFilter = ({ kind, label, value, onChange }: TermFilterProps) => {
                 }}
                 className="flex w-full items-baseline justify-between gap-3 px-3 py-2 text-left text-sm text-screen hover:bg-line"
               >
-                <span className="truncate">{term.label}</span>
+                <span className="truncate">
+                  {kind === "subgenre"
+                    ? capitalizeWords(term.label)
+                    : term.label}
+                </span>
                 <span className="shrink-0 text-xs text-dim">
                   {term.count.toLocaleString("en-US")}
                 </span>

@@ -19,46 +19,51 @@ const Recommendations = ({ movieId, directorNames }: RecommendationsProps) => {
   return (
     <section
       aria-labelledby="recs-heading"
-      className="mx-auto max-w-6xl px-4 py-16 sm:px-6"
+      className="mx-auto mt-16 max-w-6xl px-4 pb-16 sm:px-6"
     >
-      <h2 id="recs-heading" className="text-2xl font-semibold tracking-tight">
-        What to watch next
-      </h2>
+      <div className="border-t border-line pt-14">
+        <h2
+          id="recs-heading"
+          className="font-display text-3xl font-semibold tracking-tight sm:text-4xl"
+        >
+          What to watch next
+        </h2>
 
-      {isPending && <p className="mt-8 text-dim">Finding films…</p>}
-      {isError && (
-        <p className="mt-8 text-dim">
-          Recommendations didn’t load. Refresh the page to try again.
-        </p>
-      )}
+        {isPending && <p className="mt-8 text-dim">Finding films…</p>}
+        {isError && (
+          <p className="mt-8 text-dim">
+            Recommendations didn’t load. Refresh the page to try again.
+          </p>
+        )}
 
-      {data && (
-        <div className="mt-10 space-y-12">
-          {data.collection.movies.length > 0 && (
-            <MovieRow title="Related films" movies={data.collection.movies} />
-          )}
-          {data.similar.length > 0 && (
-            <MovieRow
-              title="Similar films"
-              movies={data.similar}
-              caption={(movie) => formatReasons(movie.reasons)}
-            />
-          )}
-          {data.director.length > 0 && (
-            <MovieRow
-              title={`More from ${formatNames(directorNames)}`}
-              movies={data.director}
-            />
-          )}
+        {data && (
+          <div className="mt-10 space-y-12">
+            {data.collection.movies.length > 0 && (
+              <MovieRow title="Related films" movies={data.collection.movies} />
+            )}
+            {data.similar.length > 0 && (
+              <MovieRow
+                title="Similar films"
+                movies={data.similar}
+                caption={(movie) => formatReasons(movie.reasons)}
+              />
+            )}
+            {data.director.length > 0 && (
+              <MovieRow
+                title={`More from ${formatNames(directorNames)}`}
+                movies={data.director}
+              />
+            )}
 
-          {data.collection.movies.length +
-            data.director.length +
-            data.similar.length ===
-            0 && (
-            <p className="text-dim">No recommendations for this film yet.</p>
-          )}
-        </div>
-      )}
+            {data.collection.movies.length +
+              data.director.length +
+              data.similar.length ===
+              0 && (
+              <p className="text-dim">No recommendations for this film yet.</p>
+            )}
+          </div>
+        )}
+      </div>
     </section>
   );
 };

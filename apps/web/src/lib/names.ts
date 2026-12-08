@@ -8,3 +8,14 @@ export function initials(name: string): string {
     .join("")
     .toUpperCase();
 }
+
+/**
+ * "organized crime" -> "Organized Crime". Only first letters are raised, so names
+ * like "DiCaprio" or "McConaughey" keep their inner capitals.
+ */
+export function capitalizeWords(text: string): string {
+  return text
+    .split(" ")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
