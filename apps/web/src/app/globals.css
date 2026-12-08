@@ -23,6 +23,8 @@
     var(--font-main), system-ui, -apple-system, "Segoe UI", sans-serif;
   /* Headings: a serif with a film-poster feel. Loaded in layout.tsx as --font-heading */
   --font-display: var(--font-heading), Georgia, "Times New Roman", serif;
+  /* Stat numbers (counts, ratings). Loaded in layout.tsx as --font-numbers */
+  --font-stat: var(--font-numbers), var(--font-main), system-ui, sans-serif;
 }
 
 html {

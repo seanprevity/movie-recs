@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fraunces, Inter } from "next/font/google";
+import { Fraunces, Inter, Montserrat } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import "./globals.css";
@@ -17,10 +17,16 @@ const sans = Inter({
   variable: "--font-main",
 });
 
-// Headings and big numbers; used through the font-display class (see globals.css)
+// Headings; used through the font-display class (see globals.css)
 const display = Fraunces({
   subsets: ["latin"],
   variable: "--font-heading",
+});
+
+// Stat numbers (counts, ratings); used through the font-stat class (see globals.css)
+const stat = Montserrat({
+  subsets: ["latin"],
+  variable: "--font-numbers",
 });
 
 export const metadata: Metadata = {
@@ -35,7 +41,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${sans.variable} ${display.variable}`}>
+    <html
+      lang="en"
+      className={`${sans.variable} ${display.variable} ${stat.variable}`}
+    >
       <body className="flex min-h-dvh flex-col">
         <Providers>
           <SiteHeader>

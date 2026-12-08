@@ -188,10 +188,10 @@ function AboutStrip({ stats }: { stats: Stat[] }) {
         <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
           {stats.map((stat) => (
             <div key={stat.label} className="flex items-baseline gap-2">
-              <dd className="font-display text-xl font-semibold text-screen">
+              <dt className="text-dim">{stat.label.toLowerCase()}</dt>
+              <dd className="order-first font-display text-xl font-semibold text-screen">
                 {stat.value.toLocaleString("en-US")}
               </dd>
-              <dt className="text-dim">{stat.label.toLowerCase()}</dt>
             </div>
           ))}
         </dl>

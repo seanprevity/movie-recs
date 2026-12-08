@@ -120,7 +120,7 @@ async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
             {rating && (
               <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
                 <p className="flex items-baseline gap-2">
-                  <span className="font-display text-4xl font-semibold text-tungsten">
+                  <span className="font-stat text-4xl font-bold text-tungsten">
                     {rating.value.toFixed(1)}
                   </span>
                   <span className="text-sm leading-tight text-dim">
