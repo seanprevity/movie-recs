@@ -1,16 +1,26 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Fraunces, Inter } from "next/font/google";
+import Image from "next/image";
+import Link from "next/link";
 import "./globals.css";
+import icon from "./icon.svg";
 import { Providers } from "./providers";
 import { Suspense } from "react";
 import { NavButton } from "@/components/nav-button";
 import { SearchBox } from "@/components/search-box";
+import { SiteHeader } from "@/components/site-header";
 
 // To change, import one from next/font/google here
 // and keep variable: "--font-main"
 const sans = Inter({
   subsets: ["latin"],
   variable: "--font-main",
+});
+
+// Headings and big numbers; used through the font-display class (see globals.css)
+const display = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-heading",
 });
 
 export const metadata: Metadata = {
@@ -25,17 +35,27 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={sans.variable}>
+    <html lang="en" className={`${sans.variable} ${display.variable}`}>
       <body className="flex min-h-dvh flex-col">
         <Providers>
-          <header className="absolute inset-x-0 top-0 z-20">
-            <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:gap-6 sm:px-6">
+          <SiteHeader>
+            <div className="flex min-w-0 items-center gap-3 sm:gap-5">
+              <Link
+                href="/"
+                aria-label="Movie Recs home"
+                className="flex shrink-0 items-center gap-2 rounded-full"
+              >
+                <Image src={icon} alt="" width={28} height={28} />
+                <span className="hidden font-display text-lg font-semibold tracking-tight md:inline">
+                  Movie Recs
+                </span>
+              </Link>
               <Suspense fallback={<span />}>
                 <NavButton />
               </Suspense>
-              <SearchBox />
             </div>
-          </header>
+            <SearchBox />
+          </SiteHeader>
 
           <main className="flex-1">{children}</main>
 
